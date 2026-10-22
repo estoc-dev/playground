@@ -25,8 +25,11 @@
         can be read under several semantics, each giving a value of that program's own.
       </p>
       <p>
-        In Estoc, data has one form, the object. An object carries its schema, which is data too: it describes the structure of the data
-        beside it and constrains it, and says nothing about what the object means. That stays with whoever reads it.
+        In Estoc, data has one form, the object: bytes named by their own hash, which carry the data that describes their structure and
+        mean nothing on their own. That structure is the schema. It is data too, and the object's own: it constrains the object and says
+        nothing about what the object means, which stays with whoever reads it. Today an object is JSON written to a JSON Schema. Another
+        encoding with a schema language of its own would be another instance of the same form, and an object in it would be another object,
+        since its bytes and its link differ.
       </p>
 
       <h2 id="systems">Systems</h2>

@@ -24,7 +24,7 @@ const data: Term = {
   name: "Data",
   kind: "data",
   detail:
-    "In Estoc, data has one form, the object: a JSON value with its schema beside it, named by the hash of its bytes. The schema is data too, carried by the object and constraining it. It gives the object a structure, not a meaning.",
+    "In Estoc, data has one form, the object: bytes named by their own hash, carrying the data that describes their structure, and meaning nothing on their own. That structure is the schema, and it is the object's own. Today an object is JSON with a JSON Schema; another encoding, with a schema language of its own, would be another instance of the same form.",
 };
 
 const semantics: Term = {
