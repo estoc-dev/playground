@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Data and semantics · Estoc playground</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Ccircle cx=%228%22 cy=%228%22 r=%226%22 fill=%22%239acbbb%22/%3E%3C/svg%3E" />
+    <meta name="description" content="The model behind Estoc in three relations: data is interpreted into a semantics, systems send each other data, and a semantics is executed to an effect." />
+    <script type="module" src="../src/model/main.ts"></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="wordmark" href="../">Estoc playground</a>
+      <a href="https://github.com/estoc-dev/suite">estoc-dev/suite</a>
+    </header>
+    <main>
+      <h1>Data and semantics</h1>
+      <p class="lede">The model behind Estoc, in three relations. Each screen holds one of them, and a term opens when clicked.</p>
+      <div class="lab" data-lab="model"></div>
+
+      <h2 id="interpretation">Interpretation</h2>
+      <p>
+        Data can be transferred, copied and kept, and on its own it means nothing. To be understood it has to be turned into a semantics: a
+        meaning in a form a machine can run. The program that reads holds the semantics, and the data does not carry it, so the same data
+        can be read under several semantics, each giving a value of that program's own.
+      </p>
+      <p>
+        In Estoc, data has one form, the object. An object carries its schema, which is data too: it describes the structure of the data
+        beside it and constrains it, and says nothing about what the object means. That stays with whoever reads it.
+      </p>
+
+      <h2 id="systems">Systems</h2>
+      <p>
+        Each semantics is a system. Life on the network is many small systems sending each other data, and only data: a semantics stays in
+        the system that runs it. What one system means by an object, another reads in its own way, or not at all. Estoc is one system among
+        them and claims no more of the data than any other.
+      </p>
+
+      <h2 id="execution">Execution</h2>
+      <p>
+        A semantics can be executed, and executing it has an effect. A mailbox is data; given its semantics it can really send, and sending
+        is a machine executing that semantics. One effect is data arriving at another system, which is where the first screen begins again.
+      </p>
+
+      <h2 id="below">What sits below</h2>
+      <p>
+        Records, signatures, capabilities, stores, and the powers a program hands out such as a clock or a transport, are all inside a
+        semantics, as are the rules for what is kept and what is judged again at each read. They belong to the next layer down, not to this
+        page.
+      </p>
+      <p>
+        In <a href="https://github.com/estoc-dev/suite">estoc-dev/suite</a>, <code>@estoc/object</code> holds the object and the
+        <code>Semantics</code> that reads objects into a program's values, and <code>@estoc/mailbox</code> is the semantics that sends.
+      </p>
+    </main>
+    <footer class="site-footer"><a href="https://github.com/estoc-dev/playground">Source</a> · Apache-2.0</footer>
+  </body>
+</html>

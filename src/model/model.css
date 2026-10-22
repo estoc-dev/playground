@@ -1,0 +1,169 @@
+.lab[data-lab="model"] {
+  max-width: 44rem;
+  margin-inline: auto;
+  padding: 20px 20px 16px;
+}
+
+.lab .figure {
+  padding: 4px 0 0;
+}
+
+.screen {
+  display: block;
+  width: 100%;
+  height: auto;
+  font-family: var(--sans);
+}
+
+.screen .term {
+  cursor: pointer;
+}
+
+.screen .term rect {
+  fill: var(--raised);
+  stroke: var(--line-strong);
+  stroke-width: 1.25;
+  transition: stroke-width 120ms;
+}
+
+.screen .term-semantics rect {
+  fill: var(--verdigris-wash);
+  stroke: var(--accent);
+}
+
+.screen .term-effect rect {
+  fill: var(--copper-wash);
+  stroke: var(--copper);
+}
+
+.screen .term:hover rect,
+.screen .term.open rect {
+  stroke-width: 2.5;
+}
+
+.screen .term:focus-visible {
+  outline: none;
+}
+
+.screen .term:focus-visible rect {
+  stroke: var(--ink);
+  stroke-width: 3;
+}
+
+.screen .term .name {
+  font: 600 20px var(--serif);
+  fill: var(--ink);
+}
+
+.screen .term .note {
+  font-size: 13px;
+  fill: var(--ink-soft);
+}
+
+.screen .arrow line {
+  stroke: var(--ink-soft);
+  stroke-width: 1.5;
+}
+
+.screen marker path {
+  stroke: var(--ink-soft);
+  stroke-width: 1.5;
+}
+
+.screen .arrow .label {
+  font-size: 13px;
+  fill: var(--ink-soft);
+  letter-spacing: 0.02em;
+}
+
+.lab .caption {
+  margin: 4px 0 0;
+  text-align: center;
+  font: 17px/1.5 var(--serif);
+  color: var(--ink);
+}
+
+.lab .detail {
+  margin: 14px auto 0;
+  max-width: 36rem;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--ground);
+}
+
+.lab .detail h4 {
+  margin: 0 0 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-soft);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.lab .detail p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+.lab .controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  margin-top: 18px;
+}
+
+.lab .step {
+  font: 14px var(--sans);
+  color: var(--ink-soft);
+  background: transparent;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  padding: 5px 14px;
+  cursor: pointer;
+}
+
+.lab .step:hover {
+  color: var(--ink);
+  border-color: var(--ink-soft);
+}
+
+.lab .dots {
+  display: flex;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lab .dots li {
+  display: flex;
+}
+
+.lab .dot {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+
+.lab .dot::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border: 1px solid var(--ink-soft);
+  border-radius: 50%;
+}
+
+.lab .dot.current::before {
+  background: var(--accent);
+  border-color: var(--accent);
+}
