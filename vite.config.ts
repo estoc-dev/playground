@@ -11,6 +11,7 @@ export default defineConfig({
         index: page("index.html"),
         continuity: page("continuity/index.html"),
         era: page("era/index.html"),
+        facts: page("facts/index.html"),
         model: page("model/index.html"),
       },
     },

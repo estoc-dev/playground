@@ -11,6 +11,7 @@ Live at <https://estoc-dev.github.io/playground/>.
 | [Continuity](https://estoc-dev.github.io/playground/continuity/) | [`@estoc/continuity`](https://www.npmjs.com/package/@estoc/continuity) |
 | [Recovery eras](https://estoc-dev.github.io/playground/era/) | none yet: a research rule, run by the sketch in `src/era/model.ts` |
 | [Data and semantics](https://estoc-dev.github.io/playground/model/) | none: the model itself, with nothing to run |
+| [Facts and views](https://estoc-dev.github.io/playground/facts/) | none: the idea behind what a store sees, with a small story in `src/facts/universe.ts` |
 
 ## Working on it
 

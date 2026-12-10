@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Facts and views · Estoc playground</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Ccircle cx=%228%22 cy=%228%22 r=%226%22 fill=%22%239acbbb%22/%3E%3C/svg%3E" />
+    <meta name="description" content="One universe of data, and each individual holding a different part of it. What an individual sees is a view of the facts it holds." />
+    <script type="module" src="../src/facts/main.ts"></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="wordmark" href="../">Estoc playground</a>
+      <a href="https://github.com/estoc-dev/suite">estoc-dev/suite</a>
+    </header>
+    <main>
+      <h1>Facts and views</h1>
+      <p class="lede">
+        There is one universe of data, and each individual holds a different part of it. What an individual sees is a view of the facts it
+        holds, so two can look at the same world and see it differently. Below, the idea is built from the bytes up, one concept a step.
+      </p>
+      <div class="lab" data-lab="path"></div>
+
+      <h2 id="universe">One universe</h2>
+      <p>
+        A blob is a finite run of bytes. It is named by its hash, so the name comes from the bytes, and anyone who holds the same bytes gives
+        them the same name. Every blob that could be has a name in this way, and all of them together are the universe. No one holds more than
+        a sliver of it, and there is no list of it to read.
+      </p>
+      <p>
+        A blob can hold the names of others; the blob with everything it reaches is its closure. An object is a blob that names its schema, a
+        blob that says how to read its fields. Whether a blob is an object, and what it says, is settled by its bytes alone. A photo stays plain
+        bytes.
+      </p>
+
+      <h2 id="facts">Facts</h2>
+      <p>
+        An individual, here a store on someone's device, holds a finite part of the universe: its facts. It holds the closure of each fact, so
+        whatever it holds it can read to the end, and its facts only grow. The facts at one moment are a snapshot. Two individuals hold
+        different facts, and that alone is why they see differently.
+      </p>
+
+      <h2 id="views">Views</h2>
+      <p>
+        A view is a way of looking at facts. It happens to be written as a set, and that gives it two sides. As a collection it is a set: it
+        has members, and it can be filtered, joined to another or put together with another. As a view it is how one individual looks at what
+        it holds.
+      </p>
+      <p>
+        What a view gives are objects as well. A row pairing a message with the key that signed it has bytes, and so a name; it belongs to the
+        universe, though no one holds it. Some answers are not sets by nature, such as how many there are or which one is current. They are
+        written as sets anyway, one row each, so that one step can lead into the next.
+      </p>
+      <p>
+        A view means the same thing wherever it is read, and it is read on a snapshot. The universe cannot be read, so the facts stand in for
+        it.
+      </p>
+
+      <h2 id="unseen">Seen and not seen</h2>
+      <p>
+        Most views look only at what is there. More facts add rows to them and take none away, so every row they give holds for the universe
+        as well, and two individuals differ only in how much they see.
+      </p>
+      <p>
+        Some views take what is not seen as not there. The current profile is the latest version among the facts, and a message is trusted
+        when the current profile lists its key. Those answers hold for the facts they were read from and no further. Alice has not seen
+        version 2, so she trusts a message signed with the lost key; Bob has, and does not. Each is right about its own facts. Once their
+        facts are the same, so are their answers: whatever breaks a tie is read from the facts, and not from the order they came in.
+      </p>
+
+      <h2 id="history">What an individual says and goes through</h2>
+      <p>
+        An individual writes down what it says itself as facts too. Anyone could write the same bytes, so they count as said only where they
+        were written: Bob can hold Alice's contact and have said nothing.
+      </p>
+      <p>
+        It also writes down when each fact came, and a view can then look at its own history. A message is trusted when it came if the
+        profile current at that moment lists its key. That answer stays as it was as more comes, and two individuals holding the same blobs
+        can still answer differently, because they went through them in a different order.
+      </p>
+
+      <h2 id="try">Try it</h2>
+      <p>
+        Give Alice and Bob facts in any order, let them send each other what they hold, and watch which answers only grow and which change.
+        Once each has sent the other everything, they hold the same blobs and agree on the first four views. They can still differ on the
+        last two, which look at when each got what it holds and at what each wrote itself.
+      </p>
+      <div class="lab" data-lab="sandbox"></div>
+
+      <h2 id="path">One concept a step</h2>
+      <ol class="path">
+        <li><strong>A blob:</strong> a finite run of bytes.</li>
+        <li><strong>A name:</strong> the hash of a blob. Every blob that could be has one, and together they are the universe.</li>
+        <li><strong>Links:</strong> names held in a blob. A blob with everything it reaches is its closure.</li>
+        <li><strong>Objects:</strong> blobs that name their schema. The universe splits into objects and the rest.</li>
+        <li><strong>Facts:</strong> the finite part of the universe an individual holds, closed under closure, only growing.</li>
+        <li><strong>Views:</strong> ways of looking at facts, written as sets, giving objects of the universe.</li>
+        <li><strong>What is not seen:</strong> views that take it as not there, whose answers hold for their facts alone.</li>
+        <li><strong>What it says itself:</strong> an individual's own word, kept as facts.</li>
+        <li><strong>What it went through:</strong> when each fact came, kept as facts.</li>
+      </ol>
+      <p>The rest is meant to be built on these, as views.</p>
+    </main>
+    <footer class="site-footer"><a href="https://github.com/estoc-dev/playground">Source</a> · Apache-2.0</footer>
+  </body>
+</html>
