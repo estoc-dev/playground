@@ -12,6 +12,7 @@ export default defineConfig({
         continuity: page("continuity/index.html"),
         era: page("era/index.html"),
         facts: page("facts/index.html"),
+        factsChinese: page("facts/zh/index.html"),
         model: page("model/index.html"),
       },
     },

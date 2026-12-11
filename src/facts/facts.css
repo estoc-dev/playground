@@ -1,3 +1,26 @@
+.language {
+  margin: -0.5rem 0 1rem;
+  font: 15px var(--sans);
+}
+
+.language a {
+  color: var(--ink-soft);
+}
+
+/* Chinese has no italic or capitals; a slanted face only smears it, and capitals only shout the Latin words in it. */
+:lang(zh) .universe .field-label,
+:lang(zh) .universe .node.schema .short,
+:lang(zh) .lab .none {
+  font-style: normal;
+}
+
+:lang(zh) .lab .view h5,
+:lang(zh) .lab .panel h5,
+:lang(zh) .lab .view-head h5 {
+  text-transform: none;
+  letter-spacing: 0;
+}
+
 .lab[data-lab="path"] {
   padding: 18px 20px 16px;
 }
@@ -217,7 +240,13 @@
   border-top: 1px solid var(--line);
 }
 
-.lab .detail h4,
+.lab .detail h4 {
+  margin: 0 0 4px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
 .lab .view h5,
 .lab .panel h5,
 .lab .view-head h5 {
@@ -321,6 +350,7 @@
 }
 
 .lab .step {
+  white-space: nowrap;
   color: var(--ink-soft);
   background: transparent;
   border-radius: 999px;

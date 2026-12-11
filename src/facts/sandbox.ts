@@ -1,14 +1,12 @@
+import type { Copy } from "./copy.ts";
 import { button, html } from "./dom.ts";
 import {
-  type BlobId,
-  blobOf,
   canWriteContact,
   closureOf,
   factsOf,
   type History,
   type Individual,
   individuals,
-  nameOf,
   type Row,
   receivable,
   receivingAllOf,
@@ -28,13 +26,6 @@ const empty: Histories = { alice: [], bob: [] };
 
 const other = (individual: Individual): Individual => (individual === "alice" ? "bob" : "alice");
 
-const receiveLabels: Readonly<Partial<Record<BlobId, string>>> = {
-  v1: "Profile, version 1",
-  v2: "Profile, version 2",
-  lunch: "\"Lunch?\"",
-  onMyWay: "\"On my way\"",
-};
-
 function rowsOf(histories: Histories): Rows {
   const of = (individual: Individual) => {
     const facts = factsOf(histories[individual]);
@@ -43,40 +34,40 @@ function rowsOf(histories: Histories): Rows {
   return { alice: of("alice"), bob: of("bob") };
 }
 
-function arrivals(history: History): HTMLElement {
-  if (history.length === 0) return html("p", "none", "Nothing yet.");
+function arrivals(history: History, copy: Copy): HTMLElement {
+  if (history.length === 0) return html("p", "none", copy.sandbox.nothingYet);
   return html(
     "ol",
     "arrivals",
     ...history.map(({ roots, own }) => {
       // why: a blob that another one of the same arrival reaches came as part of that one's closure.
       const tops = roots.filter((root) => !roots.some((each) => each !== root && closureOf(each).includes(root)));
-      const labels = tops.map((root) => blobOf(root).label);
-      return html("li", own ? "own" : undefined, labels.join(", "), own ? " (written here)" : "");
+      const labels = tops.map((root) => copy.blobs[root].label);
+      return html("li", own ? "own" : undefined, labels.join(copy.separator), own ? copy.writtenHere : "");
     }),
   );
 }
 
-function cell(rows: readonly Row[], before: readonly Row[] | undefined): HTMLElement {
+function cell(rows: readonly Row[], before: readonly Row[] | undefined, copy: Copy): HTMLElement {
   const withdrawn = (before ?? []).filter((row) => !rows.some((each) => each.key === row.key));
   const items = [
     ...rows.map((row) => {
       const isNew = before !== undefined && !before.some((each) => each.key === row.key);
-      return html("li", isNew ? "row new" : "row", row.text);
+      return html("li", isNew ? "row new" : "row", row.textIn(copy));
     }),
-    ...withdrawn.map((row) => html("li", "row withdrawn", html("s", undefined, row.text), html("span", "why", " withdrawn"))),
+    ...withdrawn.map((row) => html("li", "row withdrawn", html("s", undefined, row.textIn(copy)), html("span", "why", copy.sandbox.withdrawn))),
   ];
-  return items.length === 0 ? html("p", "none", "none") : html("ul", "rows", ...items);
+  return items.length === 0 ? html("p", "none", copy.none) : html("ul", "rows", ...items);
 }
 
-function viewRow(view: View, now: Rows, before: Rows | undefined): HTMLElement {
+function viewRow(view: View, now: Rows, before: Rows | undefined, copy: Copy): HTMLElement {
   const agree = sameRows(now.alice.get(view.id) ?? [], now.bob.get(view.id) ?? []);
   const head = html(
     "div",
     "view-head",
-    html("h5", undefined, view.title),
-    html("span", view.takesUnseenAsAbsent ? "tag changes" : "tag grows", view.takesUnseenAsAbsent ? "can change its answer" : "only grows"),
-    html("span", agree ? "agreement agree" : "agreement differ", agree ? "they agree" : "they differ"),
+    html("h5", undefined, copy.views[view.id]),
+    html("span", view.takesUnseenAsAbsent ? "tag changes" : "tag grows", view.takesUnseenAsAbsent ? copy.sandbox.canChange : copy.sandbox.onlyGrows),
+    html("span", agree ? "agreement agree" : "agreement differ", agree ? copy.agree : copy.differ),
   );
   return html(
     "div",
@@ -89,15 +80,15 @@ function viewRow(view: View, now: Rows, before: Rows | undefined): HTMLElement {
         html(
           "div",
           "cell",
-          html("span", "who", nameOf(individual)),
-          cell(now[individual].get(view.id) ?? [], before?.[individual].get(view.id)),
+          html("span", "who", copy.individuals[individual]),
+          cell(now[individual].get(view.id) ?? [], before?.[individual].get(view.id), copy),
         ),
       ),
     ),
   );
 }
 
-export function mountSandbox(root: HTMLElement): void {
+export function mountSandbox(root: HTMLElement, copy: Copy): void {
   let histories: Histories = { ...story };
   let before: Rows | undefined;
 
@@ -119,39 +110,39 @@ export function mountSandbox(root: HTMLElement): void {
         const facts = factsOf(history);
         const with_ = (next: History): Histories => ({ ...histories, [individual]: next });
         const receive = receivable.map((root) => {
-          const control = button(receiveLabels[root] ?? blobOf(root).label, () => change(with_(receiving(history, root))));
+          const control = button(copy.sandbox.receiving[root], () => change(with_(receiving(history, root))));
           control.disabled = facts.has(root);
           return control;
         });
-        const write = button("Write: Dana is a contact", () => change(with_(writingContact(history))));
+        const write = button(copy.sandbox.writeContact, () => change(with_(writingContact(history))));
         write.disabled = !canWriteContact(history);
         const target = other(individual);
-        const send = button(`Send all to ${nameOf(target)}`, () =>
+        const send = button(copy.sandbox.sendAll(copy.individuals[target]), () =>
           change({ ...histories, [target]: receivingAllOf(histories[target], history) }),
         );
         send.disabled = receivingAllOf(histories[target], history) === histories[target];
         return html(
           "div",
           "panel",
-          html("h4", undefined, nameOf(individual)),
-          html("p", "hint", "Receive, with what each links to:"),
+          html("h4", undefined, copy.individuals[individual]),
+          html("p", "hint", copy.sandbox.receiveHint),
           html("div", "buttons", ...receive),
           html("div", "buttons", write, send),
-          html("h5", undefined, "Arrivals, in order"),
-          arrivals(history),
+          html("h5", undefined, copy.arrivalsInOrder),
+          arrivals(history, copy),
         );
       }),
     );
     const now = rowsOf(histories);
-    table.replaceChildren(...views.map((view) => viewRow(view, now, before)));
+    table.replaceChildren(...views.map((view) => viewRow(view, now, before, copy)));
     actions.replaceChildren(
       html(
         "div",
         "buttons",
-        button("Back to the story", () => change({ ...story })),
-        button("Start both empty", () => change({ ...empty })),
+        button(copy.sandbox.backToStory, () => change({ ...story })),
+        button(copy.sandbox.startEmpty, () => change({ ...empty })),
       ),
-      html("p", "hint", "New rows are marked; a row a view took back is struck through until the next change."),
+      html("p", "hint", copy.sandbox.legend),
     );
   };
 

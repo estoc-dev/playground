@@ -1,3 +1,4 @@
+import type { Copy } from "./copy.ts";
 import { button, html, svg } from "./dom.ts";
 import {
   type BlobId,
@@ -11,7 +12,6 @@ import {
   type Individual,
   individuals,
   isObject,
-  nameOf,
   nameOfRow,
   type Row,
   sameRows,
@@ -22,77 +22,11 @@ import {
   type View,
 } from "./universe.ts";
 
-type Step = {
-  readonly id: string;
-  readonly title: string;
-  readonly caption: string;
-  readonly detail: string;
-};
+export const stepIds = ["blob", "name", "links", "objects", "facts", "view", "unseen", "said", "history"] as const;
 
-const steps: readonly Step[] = [
-  {
-    id: "blob",
-    title: "A blob",
-    caption: "A blob is a finite run of bytes. That is the atom.",
-    detail: "Nothing in the bytes says what they mean. Click a blob to see how its bytes begin.",
-  },
-  {
-    id: "name",
-    title: "A name",
-    caption: "A blob is named by its hash, so every blob that could be has a name. All of them together are the universe.",
-    detail:
-      "The name is worked out from the bytes, so anyone who holds the same bytes gives them the same name. The universe has no end, and no one holds more than a few of its blobs, so nothing can read it whole.",
-  },
-  {
-    id: "links",
-    title: "Links",
-    caption: "A blob can hold the names of others. Following them from a blob gives its closure.",
-    detail: "The closure is the blob and every blob it reaches. Click a blob to light up its closure.",
-  },
-  {
-    id: "objects",
-    title: "Objects",
-    caption: "An object is a blob that names its schema, which is a blob too. By the bytes alone, the universe splits into objects and the rest.",
-    detail: "The schema says how to read the fields of an object. The photo names no schema: it stays plain bytes. Click an object to read it.",
-  },
-  {
-    id: "facts",
-    title: "Facts",
-    caption: "An individual holds a finite part of the universe: its facts. It holds the closure of each, and its facts only grow.",
-    detail:
-      "Here an individual is a store on someone's device. Alice and Bob each hold some of Dana's blobs, and not the same ones: Bob holds version 2 of her profile, and Alice has not seen it.",
-  },
-  {
-    id: "view",
-    title: "Views",
-    caption: "A view is a way of looking at facts, written as a set. What it gives are objects too, in the universe and not among the facts.",
-    detail:
-      "This view pairs each message with the key that signed it. As a collection it is a set, to filter, join and put together with others. As a view it is how one individual looks at its facts. Each row has a name of its own, and no one holds it.",
-  },
-  {
-    id: "unseen",
-    title: "What is not seen",
-    caption: "Some views take what is not seen as not there. Their answers hold for those facts alone, so two individuals can answer the opposite.",
-    detail:
-      "The current profile is the latest version among the facts. Alice has only version 1, so she trusts both messages signed with key A. Bob has version 2, which drops key A, so he trusts neither. Once their facts are the same, so are their answers.",
-  },
-  {
-    id: "said",
-    title: "What it says itself",
-    caption: "An individual writes what it says itself as facts as well, so holding something and having said it come apart.",
-    detail:
-      "Alice keeps Dana as a contact. Anyone could write the same bytes, and they count as said only in the store that wrote them: if Alice sends them to Bob, he holds them and has said nothing.",
-  },
-  {
-    id: "history",
-    title: "What it went through",
-    caption: "An individual also writes down when each fact came, so a view can look at its own history.",
-    detail:
-      "Bob got \"Lunch?\" before version 2 and \"On my way\" after it. Judged by what had come before each message, he trusts the first and not the second, and that answer stays as it was when more comes.",
-  },
-];
+export type StepId = (typeof stepIds)[number];
 
-const at = (id: string): number => steps.findIndex((step) => step.id === id);
+const at = (id: StepId): number => stepIds.indexOf(id);
 
 const WIDTH = 800;
 const HEIGHT = 430;
@@ -181,7 +115,7 @@ function markedAt(step: number, facts: Facts): BlobId[] {
   return [];
 }
 
-function picture(state: State, onSelect: (id: BlobId) => void): SVGSVGElement {
+function picture(state: State, copy: Copy, onSelect: (id: BlobId) => void): SVGSVGElement {
   const { step, selected, individual } = state;
   const facts = factsByIndividual[individual];
   const showsFacts = step >= at("facts");
@@ -192,7 +126,7 @@ function picture(state: State, onSelect: (id: BlobId) => void): SVGSVGElement {
     class: "universe",
     viewBox: `0 0 ${WIDTH} ${height}`,
     role: "img",
-    "aria-label": steps[step]!.caption,
+    "aria-label": copy.steps[stepIds[step]!].caption,
   });
   root.append(
     svg(
@@ -212,7 +146,7 @@ function picture(state: State, onSelect: (id: BlobId) => void): SVGSVGElement {
       field.append(svg("circle", { cx: dot.x, cy: dot.y, r: dot.r, opacity: dot.o }));
     root.append(field);
     root.append(
-      svg("text", { class: "field-label", x: WIDTH - 10, y: 20, "text-anchor": "end" }, "and every other blob that could be"),
+      svg("text", { class: "field-label", x: WIDTH - 10, y: 20, "text-anchor": "end" }, copy.path.universe),
     );
   }
 
@@ -263,19 +197,19 @@ function picture(state: State, onSelect: (id: BlobId) => void): SVGSVGElement {
       class: classes.filter(Boolean).join(" "),
       role: "button",
       tabindex: 0,
-      "aria-label": step >= at("objects") ? blob.label : step >= at("name") ? `blob ${blob.name}` : "a blob",
+      "aria-label": step >= at("objects") ? copy.blobs[id].label : step >= at("name") ? copy.path.blobNamed(blob.name) : copy.path.aBlob,
     });
     if (shape.kind === "circle") group.append(svg("circle", { cx: place.x, cy: place.y, r: shape.r }));
     else group.append(svg("rect", { x: place.x - shape.w / 2, y: place.y - shape.h / 2, width: shape.w, height: shape.h, rx: 8 }));
     if (step >= at("objects")) {
-      const inside = isObject(id) ? blob.short : "";
+      const inside = isObject(id) ? copy.blobs[id].short : "";
       if (inside) group.append(svg("text", { class: "short", x: place.x, y: place.y, "text-anchor": "middle", "dominant-baseline": "central" }, inside));
     }
     if (step >= at("name")) {
       const offset = shape.kind === "circle" ? shape.r + 14 : shape.h / 2 + 14;
       // why: a link to a schema comes in from below, so its name stands above it.
       const y = step >= at("objects") && blob.schema === id ? place.y - offset + 4 : place.y + offset;
-      const caption = step >= at("objects") && !isObject(id) ? `${blob.name}… ${blob.short}` : `${blob.name}…`;
+      const caption = step >= at("objects") && !isObject(id) ? `${blob.name}… ${copy.blobs[id].short}` : `${blob.name}…`;
       group.append(svg("text", { class: "hash", x: place.x, y, "text-anchor": "middle" }, caption));
     }
     if (step === at("history") && fact !== undefined) {
@@ -302,101 +236,89 @@ function picture(state: State, onSelect: (id: BlobId) => void): SVGSVGElement {
   return root;
 }
 
-function aboutSelected(id: BlobId, step: number): HTMLElement {
+function aboutSelected(id: BlobId, step: number, copy: Copy): HTMLElement {
   const blob = blobOf(id);
+  const text = copy.blobs[id];
+  const bytes = () => html("code", undefined, `${blob.bytes} …`);
   const body = html("div", "about");
   if (step < at("name")) {
-    body.append(html("p", undefined, "Its bytes begin ", html("code", undefined, `${blob.bytes} …`)));
+    body.append(html("p", undefined, ...copy.path.bytesBegin(bytes())));
     return body;
   }
-  const title = step >= at("objects") ? blob.label : `Blob ${blob.name}…`;
-  body.append(html("h4", undefined, title));
-  const lines: (string | Node)[] = [];
-  if (step >= at("objects")) {
-    if (blob.schema === id) lines.push(`${blob.fields ?? ""} A schema names itself.`);
-    else if (blob.schema !== undefined) lines.push(`${blob.fields ?? ""} It names the ${blobOf(blob.schema).short} schema.`);
-    else lines.push("Plain bytes: it names no schema, so it has no fields to read.");
-  } else {
-    lines.push(html("span", undefined, "Its bytes begin ", html("code", undefined, `${blob.bytes} …`), `, and its name is their hash, ${blob.name}….`));
-  }
-  if (step >= at("links")) {
-    const others = closureOf(id).length - 1;
-    lines.push(others === 0 ? " It links to nothing, so its closure is itself." : ` Its closure is itself and ${others} more.`);
-  }
-  body.append(html("p", undefined, ...lines));
+  body.append(html("h4", undefined, step >= at("objects") ? text.label : copy.path.blobNamed(blob.name)));
+  const sentences: (string | Node)[][] = [];
+  if (step < at("objects")) sentences.push(copy.path.bytesAndName(bytes(), blob.name));
+  else if (blob.schema === id) sentences.push([text.fields ?? ""], [copy.path.namesItself]);
+  else if (blob.schema !== undefined) sentences.push([text.fields ?? ""], [copy.path.namesSchema(copy.blobs[blob.schema].short)]);
+  else sentences.push([copy.path.plainBytes]);
+  if (step >= at("links")) sentences.push([copy.path.closure(closureOf(id).length - 1)]);
+  body.append(html("p", undefined, ...sentences.flatMap((sentence, index) => (index === 0 ? sentence : [copy.gap, ...sentence]))));
   return body;
 }
 
-function rowList(rows: readonly Row[], named: boolean): HTMLElement {
-  if (rows.length === 0) return html("p", "none", "none");
+function rowList(rows: readonly Row[], named: boolean, copy: Copy): HTMLElement {
+  if (rows.length === 0) return html("p", "none", copy.none);
   return html(
     "ul",
     "rows",
     ...rows.map((row) => {
       const item = html("li", named ? "row derived" : "row");
       if (named) item.append(html("code", "row-name", `${nameOfRow(row.key)}…`));
-      item.append(row.text);
+      item.append(row.textIn(copy));
       return item;
     }),
   );
 }
 
-function viewBlock(view: View, rows: readonly Row[], named = false): HTMLElement {
-  return html("div", "view", html("h5", undefined, view.title), rowList(rows, named));
+function viewBlock(view: View, facts: Facts, copy: Copy, named = false): HTMLElement {
+  return html("div", "view", html("h5", undefined, copy.views[view.id]), rowList(view.rowsOf(facts), named, copy));
 }
 
-function sideBySide(render: (individual: Individual, facts: Facts) => HTMLElement[]): HTMLElement {
+function sideBySide(copy: Copy, render: (individual: Individual, facts: Facts) => HTMLElement[]): HTMLElement {
   return html(
     "div",
     "lab-panels sides",
     ...individuals.map((individual) =>
-      html("div", "panel", html("h4", undefined, nameOf(individual)), ...render(individual, factsByIndividual[individual])),
+      html("div", "panel", html("h4", undefined, copy.individuals[individual]), ...render(individual, factsByIndividual[individual])),
     ),
   );
 }
 
-function agreement(view: View): HTMLElement {
+function agreement(view: View, copy: Copy): HTMLElement {
   const agree = sameRows(view.rowsOf(factsByIndividual.alice), view.rowsOf(factsByIndividual.bob));
-  return html("p", agree ? "agreement agree" : "agreement differ", `${view.title}: ${agree ? "they agree" : "they differ"}`);
+  return html("p", agree ? "agreement agree" : "agreement differ", copy.path.verdictOn(copy.views[view.id], agree ? copy.agree : copy.differ));
 }
 
-function arrivalsOf(individual: Individual): HTMLElement {
+function arrivalsOf(individual: Individual, copy: Copy): HTMLElement {
   return html(
     "ol",
     "arrivals",
     ...story[individual].map(({ roots, own }) =>
-      html("li", own ? "own" : undefined, roots.map((root) => blobOf(root).label).join(", "), own ? " (written here)" : ""),
+      html("li", own ? "own" : undefined, roots.map((root) => copy.blobs[root].label).join(copy.separator), own ? copy.writtenHere : ""),
     ),
   );
 }
 
-function extraAt(state: State): HTMLElement[] {
+function extraAt(state: State, copy: Copy): HTMLElement[] {
   const { step, individual } = state;
   const facts = factsByIndividual[individual];
   if (step === at("facts")) {
-    const missing = blobs.filter(({ id }) => shownAt(id, step) && !facts.has(id)).map(({ label }) => label);
-    const shownCount = blobs.filter(({ id }) => shownAt(id, step)).length;
-    return [
-      html(
-        "p",
-        "summary",
-        `${nameOf(individual)} holds ${shownCount - missing.length} of the ${shownCount} blobs drawn here`,
-        missing.length === 0 ? "." : `, all but ${missing.join(" and ")}.`,
-      ),
-    ];
+    const drawn = blobs.filter(({ id }) => shownAt(id, step));
+    const missing = drawn.filter(({ id }) => !facts.has(id)).map(({ id }) => copy.blobs[id].label);
+    return [html("p", "summary", copy.path.holds(copy.individuals[individual], drawn.length - missing.length, drawn.length, missing))];
   }
-  if (step === at("view")) return [viewBlock(signedView, signedView.rowsOf(facts), true)];
+  if (step === at("view")) return [viewBlock(signedView, facts, copy, true)];
   if (step === at("unseen"))
     return [
-      sideBySide((_, of) => [viewBlock(currentView, currentView.rowsOf(of)), viewBlock(trustedNowView, trustedNowView.rowsOf(of))]),
-      agreement(trustedNowView),
+      sideBySide(copy, (_, of) => [viewBlock(currentView, of, copy), viewBlock(trustedNowView, of, copy)]),
+      agreement(trustedNowView, copy),
     ];
-  if (step === at("said")) return [sideBySide((_, of) => [viewBlock(contactsView, contactsView.rowsOf(of))])];
+  if (step === at("said")) return [sideBySide(copy, (_, of) => [viewBlock(contactsView, of, copy)])];
   if (step === at("history"))
     return [
-      sideBySide((each, of) => [
-        html("div", "view", html("h5", undefined, "Arrivals, in order"), arrivalsOf(each)),
-        viewBlock(trustedWhenItCameView, trustedWhenItCameView.rowsOf(of)),
+      sideBySide(copy, (each, of) => [
+        html("div", "view", html("h5", undefined, copy.arrivalsInOrder), arrivalsOf(each, copy)),
+        viewBlock(trustedWhenItCameView, of, copy),
       ]),
     ];
   return [];
@@ -404,35 +326,35 @@ function extraAt(state: State): HTMLElement[] {
 
 function indexFromHash(): number {
   const index = Number(location.hash.slice(1)) - 1;
-  return index >= 0 && index < steps.length ? index : 0;
+  return index >= 0 && index < stepIds.length ? index : 0;
 }
 
-export function mountPath(root: HTMLElement): void {
+export function mountPath(root: HTMLElement, copy: Copy): void {
   const state: State = { step: indexFromHash(), selected: null, individual: "bob" };
 
   const heading = html("p", "step-title");
   const switcher = html("div", "switcher");
   const figure = html("div", "figure");
-  const scrollHint = html("p", "scroll-hint", "Scroll the picture sideways to see all of it.");
+  const scrollHint = html("p", "scroll-hint", copy.path.scrollHint);
   const caption = html("p", "caption");
   const detail = html("div", "detail");
   const extra = html("div", "extra");
   const controls = html("div", "controls");
-  const prev = button("Previous", () => go(state.step - 1), "step");
-  const next = button("Next", () => go(state.step + 1), "step");
+  const prev = button(copy.path.previous, () => go(state.step - 1), "step");
+  const next = button(copy.path.next, () => go(state.step + 1), "step");
   const dots = html("ol", "dots");
   controls.append(prev, dots, next);
   root.append(heading, switcher, figure, scrollHint, caption, detail, extra, controls);
 
   const show = (): void => {
     const { step } = state;
-    const current = steps[step]!;
-    heading.replaceChildren(html("span", "count", `${step + 1} of ${steps.length}`), " ", current.title);
+    const current = copy.steps[stepIds[step]!];
+    heading.replaceChildren(html("span", "count", copy.path.count(step + 1, stepIds.length)), " ", current.title);
     switcher.hidden = step < at("facts");
     switcher.replaceChildren(
-      html("span", "label", "Facts of"),
+      html("span", "label", copy.path.factsOf),
       ...individuals.map((individual) => {
-        const choice = button(nameOf(individual), () => {
+        const choice = button(copy.individuals[individual], () => {
           state.individual = individual;
           show();
         }, "context");
@@ -440,18 +362,18 @@ export function mountPath(root: HTMLElement): void {
         return choice;
       }),
     );
-    figure.replaceChildren(picture(state, select));
+    figure.replaceChildren(picture(state, copy, select));
     caption.textContent = current.caption;
     detail.replaceChildren(html("p", undefined, current.detail));
-    if (state.selected !== null) detail.append(aboutSelected(state.selected, step));
-    extra.replaceChildren(...extraAt(state));
+    if (state.selected !== null) detail.append(aboutSelected(state.selected, step, copy));
+    extra.replaceChildren(...extraAt(state, copy));
     extra.hidden = extra.childElementCount === 0;
     prev.disabled = step === 0;
-    next.disabled = step === steps.length - 1;
+    next.disabled = step === stepIds.length - 1;
     dots.replaceChildren(
-      ...steps.map((item, index) => {
+      ...stepIds.map((id, index) => {
         const dot = button("", () => go(index), index === step ? "dot current" : "dot");
-        dot.setAttribute("aria-label", `${index + 1}: ${item.title}`);
+        dot.setAttribute("aria-label", copy.path.stepLabel(index + 1, copy.steps[id].title));
         dot.setAttribute("aria-current", index === step ? "step" : "false");
         return html("li", undefined, dot);
       }),
@@ -464,7 +386,7 @@ export function mountPath(root: HTMLElement): void {
   };
 
   const go = (to: number): void => {
-    state.step = Math.min(Math.max(to, 0), steps.length - 1);
+    state.step = Math.min(Math.max(to, 0), stepIds.length - 1);
     state.selected = null;
     history.replaceState(null, "", `#${state.step + 1}`);
     show();

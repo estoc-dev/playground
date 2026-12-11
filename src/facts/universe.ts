@@ -1,5 +1,8 @@
 // A small part of the universe, the blobs of one story: Dana lists two keys in her profile, sends two
 // messages signed with key A, and drops key A from her profile when the phone that holds it is lost.
+// What the page says about them, in each language, is in a Copy.
+
+import type { Copy } from "./copy.ts";
 
 export type BlobId =
   | "profileSchema"
@@ -25,9 +28,6 @@ export type Blob = {
   readonly links: readonly BlobId[];
   /** The schema an object names; a schema names itself. Plain bytes name none. */
   readonly schema?: BlobId;
-  readonly short: string;
-  readonly label: string;
-  readonly fields?: string;
   readonly version?: number;
   readonly lists?: readonly BlobId[];
   readonly signedWith?: BlobId;
@@ -40,9 +40,6 @@ export const blobs: readonly Blob[] = [
     bytes: "d9 d9 f7 82 64 73 65 6c",
     links: [],
     schema: "profileSchema",
-    short: "Profile",
-    label: "The Profile schema",
-    fields: "How to read a profile: whose it is, its version, the keys it lists.",
   },
   {
     id: "keySchema",
@@ -50,9 +47,6 @@ export const blobs: readonly Blob[] = [
     bytes: "d9 d9 f7 82 64 73 65 6c",
     links: [],
     schema: "keySchema",
-    short: "Key",
-    label: "The Key schema",
-    fields: "How to read a public key.",
   },
   {
     id: "messageSchema",
@@ -60,9 +54,6 @@ export const blobs: readonly Blob[] = [
     bytes: "d9 d9 f7 82 64 73 65 6c",
     links: [],
     schema: "messageSchema",
-    short: "Message",
-    label: "The Message schema",
-    fields: "How to read a message: its text, the key that signed it, what it carries.",
   },
   {
     id: "contactSchema",
@@ -70,9 +61,6 @@ export const blobs: readonly Blob[] = [
     bytes: "d9 d9 f7 82 64 73 65 6c",
     links: [],
     schema: "contactSchema",
-    short: "Contact",
-    label: "The Contact schema",
-    fields: "How to read a contact: the profile it points to.",
   },
   {
     id: "keyA",
@@ -80,9 +68,6 @@ export const blobs: readonly Blob[] = [
     bytes: "d9 d9 f7 82 d8 2a 58 25",
     links: [],
     schema: "keySchema",
-    short: "A",
-    label: "Key A",
-    fields: "A public key. Its secret half is on Dana's phone.",
   },
   {
     id: "keyB",
@@ -90,9 +75,6 @@ export const blobs: readonly Blob[] = [
     bytes: "d9 d9 f7 82 d8 2a 58 25",
     links: [],
     schema: "keySchema",
-    short: "B",
-    label: "Key B",
-    fields: "A public key. Its secret half is on Dana's laptop.",
   },
   {
     id: "v1",
@@ -100,9 +82,6 @@ export const blobs: readonly Blob[] = [
     bytes: "d9 d9 f7 82 d8 2a 58 25",
     links: ["keyA", "keyB"],
     schema: "profileSchema",
-    short: "v1",
-    label: "Dana's profile, version 1",
-    fields: "Dana, version 1, lists keys A and B.",
     version: 1,
     lists: ["keyA", "keyB"],
   },
@@ -112,9 +91,6 @@ export const blobs: readonly Blob[] = [
     bytes: "d9 d9 f7 82 d8 2a 58 25",
     links: ["keyB"],
     schema: "profileSchema",
-    short: "v2",
-    label: "Dana's profile, version 2",
-    fields: "Dana, version 2, lists key B only: the phone with key A is lost.",
     version: 2,
     lists: ["keyB"],
   },
@@ -124,9 +100,6 @@ export const blobs: readonly Blob[] = [
     bytes: "d9 d9 f7 82 d8 2a 58 25",
     links: ["keyA", "photo"],
     schema: "messageSchema",
-    short: "Lunch?",
-    label: "\"Lunch?\"",
-    fields: "The text \"Lunch?\", signed with key A, carrying a photo.",
     signedWith: "keyA",
   },
   {
@@ -135,9 +108,6 @@ export const blobs: readonly Blob[] = [
     bytes: "d9 d9 f7 82 d8 2a 58 25",
     links: ["keyA"],
     schema: "messageSchema",
-    short: "On my way",
-    label: "\"On my way\"",
-    fields: "The text \"On my way\", signed with key A.",
     signedWith: "keyA",
   },
   {
@@ -145,8 +115,6 @@ export const blobs: readonly Blob[] = [
     name: "68f1",
     bytes: "ff d8 ff e0 00 10 4a 46",
     links: [],
-    short: "photo",
-    label: "A photo",
   },
   {
     id: "contact",
@@ -154,9 +122,6 @@ export const blobs: readonly Blob[] = [
     bytes: "d9 d9 f7 82 d8 2a 58 25",
     links: ["v1"],
     schema: "contactSchema",
-    short: "Dana",
-    label: "Contact: Dana",
-    fields: "A contact, pointing to Dana's profile.",
   },
 ];
 
@@ -194,8 +159,6 @@ export type Individual = "alice" | "bob";
 
 export const individuals: readonly Individual[] = ["alice", "bob"];
 
-export const nameOf = (individual: Individual): string => (individual === "alice" ? "Alice" : "Bob");
-
 /** One arrival: blobs that came together, each with its closure, or a statement the individual wrote itself. */
 export type Arrival = { readonly roots: readonly BlobId[]; readonly own?: boolean };
 
@@ -232,7 +195,9 @@ export const story: Readonly<Record<Individual, History>> = {
 };
 
 /** What can be handed to an individual: each brings its closure along. */
-export const receivable: readonly BlobId[] = ["v1", "v2", "lunch", "onMyWay"];
+export const receivable = ["v1", "v2", "lunch", "onMyWay"] as const satisfies readonly BlobId[];
+
+export type Receivable = (typeof receivable)[number];
 
 export function receiving(history: History, root: BlobId): History {
   return factsOf(history).has(root) ? history : [...history, { roots: [root] }];
@@ -260,17 +225,18 @@ export function receivingAllOf(history: History, from: History): History {
 
 // Views.
 
+export type ViewId = "versions" | "signed" | "current" | "trustedNow" | "trustedWhenItCame" | "contacts";
+
 export type Row = {
   /** What tells two rows apart: the same content is the same row. */
   readonly key: string;
-  readonly text: string;
   /** The blobs the row is about, to light up in a picture. */
   readonly about: readonly BlobId[];
+  textIn(copy: Copy): string;
 };
 
 export type View = {
-  readonly id: string;
-  readonly title: string;
+  readonly id: ViewId;
   /** Whether it takes what is not seen as not there, so that more facts can take a row away. */
   readonly takesUnseenAsAbsent: boolean;
   rowsOf(facts: Facts): Row[];
@@ -278,8 +244,6 @@ export type View = {
 
 const held = (facts: Facts, test: (blob: Blob) => boolean): Blob[] =>
   [...facts.keys()].map(blobOf).filter(test);
-
-const keyName = (id: BlobId): string => blobOf(id).label;
 
 function currentAmong(profiles: readonly Blob[]): Blob | undefined {
   return [...profiles].sort((one, other) => (other.version ?? 0) - (one.version ?? 0))[0];
@@ -301,53 +265,51 @@ export function nameOfRow(key: string): string {
 const profiles = (facts: Facts) => held(facts, (blob) => blob.version !== undefined);
 const messages = (facts: Facts) => held(facts, (blob) => blob.signedWith !== undefined);
 
+/** A row that is one blob, said by its label. */
+const rowOf = (id: BlobId): Row => ({ key: id, about: [id], textIn: (copy) => copy.blobs[id].label });
+
 export const versionsView: View = {
   id: "versions",
-  title: "Dana's profile versions",
   takesUnseenAsAbsent: false,
   rowsOf: (facts) =>
     profiles(facts)
       .sort((one, other) => (one.version ?? 0) - (other.version ?? 0))
-      .map((profile) => ({ key: profile.id, text: profile.fields ?? profile.label, about: [profile.id] })),
+      .map(({ id }) => ({ ...rowOf(id), textIn: (copy) => copy.blobs[id].fields ?? copy.blobs[id].label })),
 };
 
 export const signedView: View = {
   id: "signed",
-  title: "Each message and the key that signed it",
   takesUnseenAsAbsent: false,
   rowsOf: (facts) =>
-    messages(facts).map((message) => ({
-      key: `${message.id} signed with ${message.signedWith}`,
-      text: `${keyName(message.signedWith!)} signed ${message.label}`,
-      about: [message.id, message.signedWith!],
+    messages(facts).map(({ id, signedWith }) => ({
+      key: `${id} signed with ${signedWith}`,
+      about: [id, signedWith!],
+      textIn: (copy) => copy.signed(copy.blobs[signedWith!].label, copy.blobs[id].label),
     })),
 };
 
 export const currentView: View = {
   id: "current",
-  title: "Dana's current profile",
   takesUnseenAsAbsent: true,
   rowsOf: (facts) => {
     const current = currentAmong(profiles(facts));
-    return current === undefined ? [] : [{ key: current.id, text: current.label, about: [current.id] }];
+    return current === undefined ? [] : [rowOf(current.id)];
   },
 };
 
 export const trustedNowView: View = {
   id: "trustedNow",
-  title: "Messages her current profile trusts",
   takesUnseenAsAbsent: true,
   rowsOf: (facts) => {
     const current = currentAmong(profiles(facts));
     return messages(facts)
       .filter((message) => isTrustedBy(message, current))
-      .map((message) => ({ key: message.id, text: message.label, about: [message.id] }));
+      .map(({ id }) => rowOf(id));
   },
 };
 
 export const trustedWhenItCameView: View = {
   id: "trustedWhenItCame",
-  title: "Messages trusted when they came",
   takesUnseenAsAbsent: false,
   rowsOf: (facts) =>
     messages(facts)
@@ -356,17 +318,16 @@ export const trustedWhenItCameView: View = {
         const before = profiles(facts).filter((profile) => facts.get(profile.id)!.arrival <= came);
         return isTrustedBy(message, currentAmong(before));
       })
-      .map((message) => ({ key: message.id, text: message.label, about: [message.id] })),
+      .map(({ id }) => rowOf(id)),
 };
 
 export const contactsView: View = {
   id: "contacts",
-  title: "Contacts it wrote itself",
   takesUnseenAsAbsent: false,
   rowsOf: (facts) =>
     [...facts.values()]
       .filter(({ blob, own }) => own && blobOf(blob).schema === "contactSchema")
-      .map(({ blob }) => ({ key: blob, text: blobOf(blob).label, about: [blob] })),
+      .map(({ blob }) => rowOf(blob)),
 };
 
 export const views: readonly View[] = [

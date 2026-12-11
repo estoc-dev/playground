@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Facts 和 view · Estoc playground</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Ccircle cx=%228%22 cy=%228%22 r=%226%22 fill=%22%239acbbb%22/%3E%3C/svg%3E" />
+    <meta name="description" content="資料的 universe 只有一個，每個個體持有它不同的一部分。個體看到的，是它持有的 facts 的一個 view。" />
+    <script type="module" src="../../src/facts/main.ts"></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="wordmark" href="../../">Estoc playground</a>
+      <a href="https://github.com/estoc-dev/suite">estoc-dev/suite</a>
+    </header>
+    <main>
+      <h1>Facts 和 view</h1>
+      <p class="language"><a href="../" hreflang="en" lang="en">English</a></p>
+      <p class="lede">
+        資料的 universe 只有一個，每個個體持有它不同的一部分。個體看到的，是它持有的 facts 的一個 view，所以兩個個體看同一個世界，可以看到不同的東西。下面從
+        bytes 開始，一步只加一個概念，把這個想法搭起來。
+      </p>
+      <div class="lab" data-lab="path"></div>
+
+      <h2 id="universe">一個 universe</h2>
+      <p>
+        blob 是一段有限長的 bytes。它以自己的 hash 為名，所以名字出自 bytes，誰持有同樣的 bytes，就給它們同樣的名字。每個可能存在的 blob
+        都這樣有名字，全部合起來就是 universe。誰也只持有它極小的一部分，也沒有一份清單可以讀。
+      </p>
+      <p>
+        blob 裏可以寫別的 blob 的名字；一個 blob 加上它走得到的一切，是它的 closure。object 是寫明自己 schema 的 blob，schema 也是
+        blob，說怎麼讀 object 的 field。一個 blob 是不是 object、說了甚麼，只看它的 bytes 就定下來。照片就只是 bytes。
+      </p>
+
+      <h2 id="facts">Facts</h2>
+      <p>
+        個體持有 universe 的有限一部分，就是它的 facts；這裏的個體是某人裝置上的一個 store。它持有每個 fact 的
+        closure，所以持有的東西都讀得到底，而且 facts 只會增加。某一刻的 facts 是一個 snapshot。兩個個體看到的不同，原因只有一個：它們持有的
+        facts 不同。
+      </p>
+
+      <h2 id="views">View</h2>
+      <p>
+        view 是看 facts 的一種方式。它恰好寫成一個集合，所以有兩面。當成 collection，它是一個集合：有成員，可以篩選、和別的
+        join、和別的合在一起。當成 view，它是一個個體看自己持有的東西的方式。
+      </p>
+      <p>
+        view 給出的也是 object。把一則訊息和簽它的 key 配成一對的 row 有 bytes，所以也有名字；它屬於 universe，只是沒有人持有它。有些答案本來不是集合，例如有幾個、哪一個是現行的。它們照樣寫成集合，各一個
+        row，好讓一步能接到下一步。
+      </p>
+      <p>同一個 view 在哪裏讀都是同一個意思，而且都在 snapshot 上讀。universe 讀不了，所以由 facts 代替它。</p>
+
+      <h2 id="unseen">看到的和沒看到的</h2>
+      <p>
+        大多數 view 只看有的東西。facts 多了，它們的 row 只會多、不會少，所以它們給出的每個 row 對 universe 也成立，兩個個體的差別只在看到多少。
+      </p>
+      <p>
+        有些 view 把沒看到的當作沒有。現行的個人檔案，是 facts 裏最新的那一版；一則訊息的 key 列在現行的個人檔案裏，它就受信任。這些答案只對讀出它們的那一份
+        facts 成立。Alice 沒看過第 2 版，所以她信任用丟掉的 key 簽的訊息；Bob 看過，所以不信任。兩人對自己的 facts 都是對的。等兩人的 facts
+        一樣了，答案也就一樣：打破平手看的是 facts 本身，不是它們到達的次序。
+      </p>
+
+      <h2 id="history">個體說的和經歷的</h2>
+      <p>
+        個體自己說的話也寫成 facts。同樣的 bytes 誰都寫得出來，所以只有在寫下它們的地方才算說過：Bob 可以持有 Alice 的聯絡人，自己卻甚麼也沒說。
+      </p>
+      <p>
+        個體也記下每個 fact 甚麼時候到，view 於是可以看它自己的歷史。一則訊息到的時候，如果當時現行的個人檔案列了簽它的 key，它就是「到的時候信任的」。之後再收到甚麼，這個答案都不變；兩個個體持有同樣的
+        blob，答案仍然可以不同，因為它們經歷的次序不同。
+      </p>
+
+      <h2 id="try">試試看</h2>
+      <p>
+        讓 Alice 和 Bob 照任意次序收下 facts，讓他們把持有的互相送給對方，看哪些答案只會增加、哪些會變。兩人把全部都送給對方之後，持有的 blob
+        一樣，前四個 view 也一致。最後兩個仍然可以不同：它們看的是各自甚麼時候收到持有的東西，以及各自寫了甚麼。
+      </p>
+      <div class="lab" data-lab="sandbox"></div>
+
+      <h2 id="path">一步一個概念</h2>
+      <ol class="path">
+        <li><strong>一個 blob：</strong>一段有限長的 bytes。</li>
+        <li><strong>名字：</strong>blob 的 hash。每個可能存在的 blob 都有，合起來就是 universe。</li>
+        <li><strong>連到：</strong>寫在 blob 裏的名字。一個 blob 加上它走得到的一切，是它的 closure。</li>
+        <li><strong>object：</strong>寫明自己 schema 的 blob。universe 分成 object 和其餘的。</li>
+        <li><strong>facts：</strong>個體持有的 universe 的有限一部分，對 closure 封閉，只會增加。</li>
+        <li><strong>view：</strong>看 facts 的方式，寫成集合，給出 universe 裏的 object。</li>
+        <li><strong>沒看到的：</strong>把它當作沒有的 view，答案只對自己的 facts 成立。</li>
+        <li><strong>自己說的：</strong>個體自己的話，存成 facts。</li>
+        <li><strong>經歷：</strong>每個 fact 甚麼時候到，存成 facts。</li>
+      </ol>
+      <p>其餘的打算都以 view 的形式，建在這些上面。</p>
+    </main>
+    <footer class="site-footer"><a href="https://github.com/estoc-dev/playground">Source</a> · Apache-2.0</footer>
+  </body>
+</html>

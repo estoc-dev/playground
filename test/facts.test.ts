@@ -40,8 +40,8 @@ describe("the story", () => {
     const alice = receivingAllOf(story.alice, story.bob);
     const bob = receivingAllOf(story.bob, story.alice);
     assert.deepEqual([...factsOf(alice).keys()].sort(), [...factsOf(bob).keys()].sort());
-    for (const view of [versionsView, signedView, currentView, trustedNowView]) assert.deepEqual(keys(view, alice), keys(view, bob), view.title);
-    for (const view of [trustedWhenItCameView, contactsView]) assert.notDeepEqual(keys(view, alice), keys(view, bob), view.title);
+    for (const view of [versionsView, signedView, currentView, trustedNowView]) assert.deepEqual(keys(view, alice), keys(view, bob), view.id);
+    for (const view of [trustedWhenItCameView, contactsView]) assert.notDeepEqual(keys(view, alice), keys(view, bob), view.id);
   });
 });
 
@@ -80,7 +80,7 @@ describe("every history of up to four steps", () => {
     for (const [before, after] of histories(4)) {
       for (const view of views.filter((each) => !each.takesUnseenAsAbsent)) {
         const now = keys(view, after!);
-        for (const key of keys(view, before!)) assert.ok(now.includes(key), `${view.title} lost ${key}`);
+        for (const key of keys(view, before!)) assert.ok(now.includes(key), `${view.id} lost ${key}`);
       }
     }
   });
@@ -92,7 +92,7 @@ describe("every history of up to four steps", () => {
         const now = keys(view, after!);
         if (keys(view, before!).some((key) => !now.includes(key))) lost = true;
       }
-      assert.ok(lost, view.title);
+      assert.ok(lost, view.id);
     }
   });
 });
