@@ -1,12 +1,3 @@
-.language {
-  margin: -0.5rem 0 1rem;
-  font: 15px var(--sans);
-}
-
-.language a {
-  color: var(--ink-soft);
-}
-
 /* Chinese has no italic or capitals; a slanted face only smears it, and capitals only shout the Latin words in it. */
 :lang(zh) .universe .field-label,
 :lang(zh) .universe .node.schema .short,

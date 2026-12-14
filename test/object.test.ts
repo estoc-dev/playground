@@ -20,7 +20,7 @@ import {
 
 const dataFrom = (entries: readonly Entry[]) => {
   const parsed = dataOf(entries);
-  if ("error" in parsed) throw new Error(parsed.error);
+  if ("problem" in parsed) throw new Error(parsed.problem.kind);
   return parsed.data;
 };
 
@@ -71,7 +71,7 @@ describe("the object example of the format specification", () => {
 describe("the example of the schema specification", () => {
   const schema: Schema = { title: "Note", fields: [{ name: "text", type: "string", isOptional: false }] };
   const schemaData = schemaDataOf(schema);
-  if (!(schemaData instanceof Map)) throw new Error(schemaData.error);
+  if ("problem" in schemaData) throw new Error(schemaData.problem.kind);
   const schemaObject = schemaObjectOf(schemaData);
   const entries: readonly Entry[] = [{ key: "text", kind: "string", value: "hello" }];
 
@@ -93,9 +93,9 @@ describe("the example of the schema specification", () => {
 
   test("a map breaks each condition of fitting it does not meet", () => {
     assert.deepEqual(misfitsOf([{ key: "text", kind: "integer", value: "1" }, { key: "extra", kind: "string", value: "" }], schema), [
-      '"text" holds an integer, and its field is a string',
-      'the key "extra" names no field',
+      { kind: "wrongType", key: "text", held: "integer", type: "string" },
+      { kind: "unknownKey", key: "extra" },
     ]);
-    assert.deepEqual(misfitsOf([], schema), ['the field "text" is missing']);
+    assert.deepEqual(misfitsOf([], schema), [{ kind: "missing", name: "text" }]);
   });
 });

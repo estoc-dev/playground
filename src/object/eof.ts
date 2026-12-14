@@ -28,38 +28,46 @@ export type Entry = { readonly key: string; readonly kind: Kind; readonly value:
 
 export type Data = { readonly map: Map<string, unknown>; readonly targets: readonly Blob[] };
 
-export type Parsed = { readonly data: Data } | { readonly error: string };
+export type Problem =
+  | { readonly kind: "duplicateKey"; readonly key: string }
+  | { readonly kind: "notInteger"; readonly key: string }
+  | { readonly kind: "notHex"; readonly key: string }
+  | { readonly kind: "duplicateField"; readonly name: string };
+
+export type Parsed = { readonly data: Data } | { readonly problem: Problem };
 
 function valueOf(entry: Entry): unknown {
   switch (entry.kind) {
     case "string":
       return entry.value;
     case "integer": {
-      if (!/^-?\d+$/.test(entry.value)) throw new Error(`${JSON.stringify(entry.key)} is not an integer`);
       const value = BigInt(entry.value);
       return Number.isSafeInteger(Number(value)) ? Number(value) : value;
     }
     case "boolean":
       return entry.value === "true";
     case "bytes":
-      if (!/^([0-9a-f]{2})*$/i.test(entry.value)) throw new Error(`${JSON.stringify(entry.key)} is not hexadecimal bytes`);
       return hexToBytes(entry.value.toLowerCase());
     case "link":
       return linkTo(blobOfText(entry.value));
   }
 }
 
+function problemOf(entry: Entry): Problem | undefined {
+  if (entry.kind === "integer" && !/^-?\d+$/.test(entry.value)) return { kind: "notInteger", key: entry.key };
+  if (entry.kind === "bytes" && !/^([0-9a-f]{2})*$/i.test(entry.value)) return { kind: "notHex", key: entry.key };
+  return undefined;
+}
+
 export function dataOf(entries: readonly Entry[]): Parsed {
   const map = new Map<string, unknown>();
   const targets: Blob[] = [];
-  try {
-    for (const entry of entries) {
-      if (map.has(entry.key)) return { error: `the key ${JSON.stringify(entry.key)} appears twice` };
-      map.set(entry.key, valueOf(entry));
-      if (entry.kind === "link") targets.push(blobOfText(entry.value));
-    }
-  } catch (error) {
-    return { error: (error as Error).message };
+  for (const entry of entries) {
+    if (map.has(entry.key)) return { problem: { kind: "duplicateKey", key: entry.key } };
+    const problem = problemOf(entry);
+    if (problem !== undefined) return { problem };
+    map.set(entry.key, valueOf(entry));
+    if (entry.kind === "link") targets.push(blobOfText(entry.value));
   }
   return { data: { map, targets } };
 }
@@ -104,10 +112,10 @@ export type Field = { readonly name: string; readonly type: FieldType; readonly 
 
 export type Schema = { readonly title: string; readonly fields: readonly Field[] };
 
-export function schemaDataOf(schema: Schema): Map<string, unknown> | { readonly error: string } {
+export function schemaDataOf(schema: Schema): Map<string, unknown> | { readonly problem: Problem } {
   const fields = new Map<string, unknown>();
   for (const field of schema.fields) {
-    if (fields.has(field.name)) return { error: `the field ${JSON.stringify(field.name)} appears twice` };
+    if (fields.has(field.name)) return { problem: { kind: "duplicateField", name: field.name } };
     const type = new Map<string, unknown>([["type", field.type]]);
     if (field.isOptional) type.set("optional", true);
     fields.set(field.name, type);
@@ -120,19 +128,20 @@ export function schemaDataOf(schema: Schema): Map<string, unknown> | { readonly 
 
 export const schemaObjectOf = (schemaData: Map<string, unknown>): Blob => objectOf(schemaRoot, schemaData, "deterministic");
 
-const articled = (type: string): string => `${/^[aeiou]/.test(type) ? "an" : "a"} ${type}`;
+export type Misfit =
+  | { readonly kind: "unknownKey"; readonly key: string }
+  | { readonly kind: "wrongType"; readonly key: string; readonly held: Kind; readonly type: FieldType }
+  | { readonly kind: "missing"; readonly name: string };
 
-export function misfitsOf(entries: readonly Entry[], schema: Schema): string[] {
-  const misfits: string[] = [];
+export function misfitsOf(entries: readonly Entry[], schema: Schema): Misfit[] {
+  const misfits: Misfit[] = [];
   for (const entry of entries) {
     const field = schema.fields.find((each) => each.name === entry.key);
-    if (field === undefined) misfits.push(`the key ${JSON.stringify(entry.key)} names no field`);
-    else if (field.type !== entry.kind) misfits.push(`${JSON.stringify(entry.key)} holds ${articled(entry.kind)}, and its field is ${articled(field.type)}`);
+    if (field === undefined) misfits.push({ kind: "unknownKey", key: entry.key });
+    else if (field.type !== entry.kind) misfits.push({ kind: "wrongType", key: entry.key, held: entry.kind, type: field.type });
   }
   for (const field of schema.fields) {
-    if (!field.isOptional && !entries.some((entry) => entry.key === field.name)) {
-      misfits.push(`the field ${JSON.stringify(field.name)} is missing`);
-    }
+    if (!field.isOptional && !entries.some((entry) => entry.key === field.name)) misfits.push({ kind: "missing", name: field.name });
   }
   return misfits;
 }

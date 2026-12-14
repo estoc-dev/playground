@@ -2,10 +2,19 @@ import { hexOf, linkTag, objectTag } from "./eof.ts";
 
 export type Role = "envelope" | "descriptor" | "data" | "link" | "plain";
 
+export type Label =
+  | { readonly kind: "integer"; readonly value: bigint }
+  | { readonly kind: "bytes"; readonly length: number }
+  | { readonly kind: "text"; readonly text: string }
+  | { readonly kind: "array"; readonly length: number }
+  | { readonly kind: "map"; readonly length: number }
+  | { readonly kind: "tag"; readonly tag: bigint; readonly meaning?: "object" | "descriptor" | "link" }
+  | { readonly kind: "simple"; readonly name: string };
+
 export type Item = {
   readonly head: string;
   readonly content: string;
-  readonly label: string;
+  readonly label: Label;
   readonly children: readonly Item[];
   readonly role: Role;
 };
@@ -23,21 +32,22 @@ function itemAt(bytes: Uint8Array, start: number): Parsed {
   let argument = BigInt(info < 24 ? info : 0);
   for (let i = 1; i <= width; i++) argument = (argument << 8n) | BigInt(bytes[start + i] ?? 0);
   const headEnd = start + 1 + width;
-  const head = width === 0 ? hexOf(bytes.subarray(start, headEnd)) : `${hexOf(bytes.subarray(start, start + 1))} ${hexOf(bytes.subarray(start + 1, headEnd))}`;
-  const leaf = (label: string, content = "", next = headEnd): Parsed => ({
-    item: { head, content, label, children: [], role: "plain" },
-    next,
-  });
+  const head =
+    width === 0 ? hexOf(bytes.subarray(start, headEnd)) : `${hexOf(bytes.subarray(start, start + 1))} ${hexOf(bytes.subarray(start + 1, headEnd))}`;
   const count = Number(argument);
+  const leaf = (label: Label, end = headEnd): Parsed => ({
+    item: { head, content: hexOf(bytes.subarray(headEnd, end)), label, children: [], role: "plain" },
+    next: end,
+  });
   switch (major) {
     case 0:
-      return leaf(`${argument}`);
+      return leaf({ kind: "integer", value: argument });
     case 1:
-      return leaf(`${-1n - argument}`);
+      return leaf({ kind: "integer", value: -1n - argument });
     case 2:
-      return leaf(`byte string of ${count}`, hexOf(bytes.subarray(headEnd, headEnd + count)), headEnd + count);
+      return leaf({ kind: "bytes", length: count }, headEnd + count);
     case 3:
-      return leaf(JSON.stringify(decoder.decode(bytes.subarray(headEnd, headEnd + count))), hexOf(bytes.subarray(headEnd, headEnd + count)), headEnd + count);
+      return leaf({ kind: "text", text: decoder.decode(bytes.subarray(headEnd, headEnd + count)) }, headEnd + count);
     case 4:
     case 5: {
       const children: Item[] = [];
@@ -47,41 +57,47 @@ function itemAt(bytes: Uint8Array, start: number): Parsed {
         children.push(parsed.item);
         next = parsed.next;
       }
-      return { item: { head, content: "", label: `${major === 4 ? "array" : "map"} of ${count}`, children, role: "plain" }, next };
+      const label: Label = { kind: major === 4 ? "array" : "map", length: count };
+      return { item: { head, content: "", label, children, role: "plain" }, next };
     }
     case 6: {
       const inner = itemAt(bytes, headEnd);
-      return { item: { head, content: "", label: `tag ${argument}`, children: [inner.item], role: "plain" }, next: inner.next };
+      return { item: { head, content: "", label: { kind: "tag", tag: argument }, children: [inner.item], role: "plain" }, next: inner.next };
     }
     default:
-      return leaf(info === 20 ? "false" : info === 21 ? "true" : info === 22 ? "null" : "simple or float");
+      return leaf({ kind: "simple", name: info === 20 ? "false" : info === 21 ? "true" : info === 22 ? "null" : "simple or float" });
   }
 }
 
-const withRole = (item: Item, role: Role): Item => ({ ...item, role });
+const isLink = (item: Item): boolean => item.label.kind === "tag" && item.label.tag === BigInt(linkTag);
+
+const meaning = (item: Item, meaning: "object" | "descriptor" | "link"): Label =>
+  item.label.kind === "tag" ? { ...item.label, meaning } : item.label;
 
 const throughout = (item: Item, role: Role): Item => ({ ...item, role, children: item.children.map((child) => throughout(child, role)) });
 
 function marked(item: Item, role: Role): Item {
-  const isLink = item.label === `tag ${linkTag}`;
-  return {
-    ...item,
-    label: isLink ? `${item.label}, a link` : item.label,
-    role: isLink ? "link" : role,
-    children: item.children.map((child) => marked(child, isLink ? "link" : role)),
-  };
+  if (isLink(item)) return { ...throughout(item, "link"), label: meaning(item, "link") };
+  return { ...item, role, children: item.children.map((child) => marked(child, role)) };
 }
 
 export function anatomyOf(object: Uint8Array): Item {
   const root = itemAt(object, 0).item;
   const array = root.children[0];
   const [descriptor, data] = array?.children ?? [];
-  if (root.label !== `tag ${objectTag}` || array === undefined || descriptor === undefined || data === undefined) {
+  if (root.label.kind !== "tag" || root.label.tag !== BigInt(objectTag) || array === undefined || descriptor === undefined || data === undefined) {
     throw new Error("not an object");
   }
   return {
-    ...withRole(root, "envelope"),
-    label: `${root.label}, an object`,
-    children: [{ ...withRole(array, "envelope"), children: [{ ...throughout(descriptor, "descriptor"), label: `${descriptor.label}, the descriptor` }, marked(data, "data")] }],
+    ...root,
+    role: "envelope",
+    label: meaning(root, "object"),
+    children: [
+      {
+        ...array,
+        role: "envelope",
+        children: [{ ...throughout(descriptor, "descriptor"), label: meaning(descriptor, "descriptor") }, marked(data, "data")],
+      },
+    ],
   };
 }

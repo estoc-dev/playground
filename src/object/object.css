@@ -238,3 +238,10 @@ code.hexline {
   font-size: 14px;
   margin-bottom: 6px;
 }
+
+/* why: capitals only shout the Latin words in Chinese headings. */
+:lang(zh) .panel h4,
+:lang(zh) .anatomy-frame h4 {
+  text-transform: none;
+  letter-spacing: 0;
+}

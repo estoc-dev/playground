@@ -158,3 +158,12 @@ kbd {
   margin: 4px 0 0;
   color: var(--ink-soft);
 }
+
+.language {
+  margin: -0.5rem 0 1rem;
+  font: 15px var(--sans);
+}
+
+.language a {
+  color: var(--ink-soft);
+}

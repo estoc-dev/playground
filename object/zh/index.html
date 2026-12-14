@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Object format · Estoc playground</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Ccircle cx=%228%22 cy=%228%22 r=%226%22 fill=%22%239acbbb%22/%3E%3C/svg%3E" />
+    <meta name="description" content="Estoc 的 object 是一個 CBOR item，帶一個連到描述它的 blob 的 link，和任意的 data。逐個 byte 拆開，再用 Estoc Schema 讀一遍。" />
+    <script type="module" src="../../src/object/main.ts"></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="wordmark" href="../../">Estoc playground</a>
+      <a href="https://github.com/estoc-dev/suite">estoc-dev/suite</a>
+    </header>
+    <main>
+      <h1>Object format</h1>
+      <p class="language"><a href="../" hreflang="en" lang="en">English</a></p>
+      <p class="lede">
+        Estoc 把資料存成 object。object 是一個 CBOR item，有兩部分：一個連到描述它的 blob 的 link，和 data；data 可以是任何 CBOR
+        值。下面逐個 byte 把這個格式拆開，再用 Estoc Schema 讀一遍。
+      </p>
+
+      <h2 id="blobs">Blob 和 link</h2>
+      <p>
+        blob 是一段 bytes。它的 link 是這段 bytes 的 SHA-256 digest，在 CBOR 之外寫成 <code>sha256:</code> 加 64
+        個十六進位數字。link 只由 bytes 決定：誰持有同樣的 bytes，就給它們同樣的 link；改動任何一個 byte，link 就不同。
+      </p>
+      <div class="lab" data-lab="blob"></div>
+
+      <h2 id="objects">Object</h2>
+      <p>
+        object 是編碼了一個 CBOR item 的 blob：tag 1701799487 包著一個兩個元素的 array。第一個元素是 descriptor，是一個 link；第二個是
+        data。在 object 裏，link 是 tag 1701799457 包著的 32 bytes digest。兩個 tag 寫成十六進位是 <code>656f663f</code> 和
+        <code>656f6621</code>，也就是 <code>eof?</code> 和 <code>eof!</code> 的 ASCII，所以 object 頭五個 bytes 就表明了自己是甚麼。
+      </p>
+      <p>
+        descriptor 連到描述這個 object 的 blob，格式不規定那個 blob 必須是甚麼。這裏它是四個 bytes 的 <code>note</code>。descriptor
+        相同的 object 共用那一個 blob，data 則各自是自己的。兩者是甚麼意思，交給讀它們的應用決定。
+      </p>
+      <div class="lab" data-lab="object"></div>
+      <p class="try">
+        指著某一 row，看它屬於哪個 item。一開始的 object 就是 spec 裏的例子，它的 link 以 <code>db2914e1</code> 開頭。把
+        <code>hello</code> 改掉，link 也跟著變。
+      </p>
+
+      <h2 id="encoding">一種編碼，一個 link</h2>
+      <p>
+        同一個值，CBOR 可以有不止一種寫法，例如 map 的 key 換個次序。格式接受每一種編碼，每一種都是另一個 blob，有自己的 link。選
+        <em>key 照上面的次序</em>，再把 <code>about</code> 移到 <code>text</code> 上面：bytes 和 link 都變了。在
+        <a href="https://www.rfc-editor.org/rfc/rfc8949#section-4.2.1">RFC 8949</a> 的 core deterministic encoding 下，key
+        按編碼排序，輸入的次序就沒有影響。
+      </p>
+
+      <h2 id="closure">Link、closure 和 bundle</h2>
+      <p>
+        object 的 link 是它裏面所有加了 tag 的 digest，不論多深，map 的 key 和其他 tag 的內容也算在內。byte string 不透明，不往裏看。只有
+        object 會連到別的 blob；一個 blob 的 closure，是它自己加上它直接或經由別的 blob 連到的每一個 blob。
+      </p>
+      <p>
+        bundle 把一個 object 和其他 blob 裝在一起，用意是裝它的 closure。它是一個 CBOR sequence：先是 root object 原樣的
+        bytes，然後每個 attachment 各一次，寫成 byte string。展開上面 object 下方的 bundle 就看得到。
+      </p>
+
+      <h2 id="schema">Estoc Schema</h2>
+      <p>
+        格式把意思留給讀的一方，Estoc Schema 是其中一種讀法。schema object 是這樣的 object：它的 descriptor 連到 schema root，也就是 12
+        bytes 的 blob <code>Estoc Schema</code>，它的 data 給出一個 title 和每個 field 的 type。data object 是這樣的 object：它的
+        descriptor 連到一個 schema object，它的 data 是一個符合該 schema 的 map，也就是：
+      </p>
+      <ul>
+        <li>每個 key 都是 schema 裏某個 field 的名字，</li>
+        <li>每個不是 optional 的 field 都在，而且</li>
+        <li>每個值都是它的 field 的 type。</li>
+      </ul>
+      <p>
+        兩種都以 core deterministic encoding 寫成，所以同一個 schema，或同一個 schema 下的同一份 data，只有一個 link。用別的編碼寫的
+        object，或不符合的 object，兩種都不是。它仍然是 object，它的 link 也仍然是它的 link。
+      </p>
+      <div class="lab" data-lab="schema"></div>
+      <p class="try">
+        一開始是 spec 的第二個例子：schema <code>Note</code> 有一個 field <code>text</code>，data 是 <code>{"text": "hello"}</code>。加一個
+        schema 沒有的 key，把 data 沒有的 field 設成必填，或在 <em>key 照上面的次序</em>下把兩項排亂，看這個 object 違反哪一條。
+      </p>
+      <p>field 也可以是上述某種 type 的 array 或 set，string 和 integer 也可以帶 format，例如 <code>date</code>。編輯器沒有包括這些。</p>
+
+      <h2 id="source">寫在哪裏</h2>
+      <p>
+        格式寫在 <a href="https://github.com/estoc-dev/suite/blob/main/docs/object-format.md"><code>docs/object-format.md</code></a>，
+        schema 寫在 <a href="https://github.com/estoc-dev/suite/blob/main/docs/schema.md"><code>docs/schema.md</code></a>，兩者都由
+        <a href="https://github.com/estoc-dev/suite">estoc-dev/suite</a> 的 <code>@estoc/object</code> 實作。這個套件還沒發佈，所以這頁跑的是編碼的一份
+        sketch，建在套件用的 <code>cbor2</code> 和 <code>@noble/hashes</code> 上，並由測試拿 spec 裏的例子核對它。
+      </p>
+    </main>
+    <footer class="site-footer"><a href="https://github.com/estoc-dev/playground">Source</a> · Apache-2.0</footer>
+  </body>
+</html>
