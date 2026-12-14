@@ -135,6 +135,25 @@ code.hexline {
   background: var(--attention-wash);
 }
 
+.lab .field + .field {
+  margin-top: 6px;
+}
+
+.panel .field + .answer {
+  margin-top: 12px;
+}
+
+.relation {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--verdigris-wash);
+}
+
+.relation.twoDescriptors {
+  background: var(--attention-wash);
+}
+
 .anatomy-frame {
   padding: 12px 16px 16px;
   border-top: 1px solid var(--line);

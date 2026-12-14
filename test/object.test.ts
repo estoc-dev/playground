@@ -12,6 +12,7 @@ import {
   linkTextOf,
   misfitsOf,
   objectOf,
+  relationOf,
   type Schema,
   schemaDataOf,
   schemaObjectOf,
@@ -97,5 +98,21 @@ describe("the example of the schema specification", () => {
       { kind: "unknownKey", key: "extra" },
     ]);
     assert.deepEqual(misfitsOf([], schema), [{ kind: "missing", name: "text" }]);
+  });
+});
+
+describe("two notes written apart", () => {
+  const note = blobOfText("note");
+
+  test("are one object when the descriptor and the text are the same", () => {
+    assert.equal(relationOf({ descriptor: note, text: "hello" }, { descriptor: blobOfText("note"), text: "hello" }), "oneObject");
+  });
+
+  test("have one descriptor when only the text differs", () => {
+    assert.equal(relationOf({ descriptor: note, text: "hello" }, { descriptor: note, text: "buy milk" }), "oneDescriptor");
+  });
+
+  test("have two descriptors when the describing blobs differ", () => {
+    assert.equal(relationOf({ descriptor: note, text: "hello" }, { descriptor: blobOfText("memo"), text: "hello" }), "twoDescriptors");
   });
 });

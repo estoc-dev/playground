@@ -19,8 +19,11 @@ import {
   kinds,
   linkTextOf,
   misfitsOf,
+  type Note,
+  noteObjectOf,
   objectOf,
   type Problem,
+  relationOf,
   type Schema,
   schemaDataOf,
   schemaObjectOf,
@@ -357,4 +360,46 @@ export function mountBlobLab(root: HTMLElement, copy: Copy): void {
   const field = input("a", render, "value wide", copy.blob.placeholder);
   root.append(html("div", "lab-panels", html("div", "panel", html("h4", undefined, copy.blob.heading), field), out));
   render("a");
+}
+
+export function mountDeviceLab(root: HTMLElement, copy: Copy): void {
+  const notes: [{ descriptorText: string; text: string }, { descriptorText: string; text: string }] = [
+    { descriptorText: "note", text: "hello" },
+    { descriptorText: "note", text: "buy milk" },
+  ];
+  const noteOf = (index: 0 | 1): Note => ({ descriptor: blobOfText(notes[index].descriptorText), text: notes[index].text });
+
+  const links = [html("dl"), html("dl")] as const;
+  const relation = html("p", "relation");
+
+  const render = () => {
+    for (const index of [0, 1] as const) {
+      const note = noteOf(index);
+      links[index].replaceChildren(
+        ...definition(copy.devices.descriptorLink, linkLine(note.descriptor)),
+        ...definition(copy.devices.objectLink, linkLine(noteObjectOf(note))),
+      );
+    }
+    const kind = relationOf(noteOf(0), noteOf(1));
+    relation.className = `relation ${kind}`;
+    relation.textContent = copy.devices.relations[kind];
+  };
+
+  const panel = (index: 0 | 1) =>
+    html(
+      "div",
+      "panel",
+      html("h4", undefined, copy.devices.names[index]),
+      html(
+        "label",
+        "field",
+        copy.devices.descriptor,
+        input(notes[index].descriptorText, (text) => ((notes[index].descriptorText = text), render()), "value"),
+      ),
+      html("label", "field", copy.devices.text, input(notes[index].text, (text) => ((notes[index].text = text), render()), "value")),
+      html("div", "answer", links[index]),
+    );
+
+  root.append(html("div", "lab-panels", panel(0), panel(1)), html("div", "anatomy-frame", relation));
+  render();
 }

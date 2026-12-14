@@ -61,6 +61,18 @@ export const english: Copy = {
     none: "(none)",
     link: "Link",
   },
+  devices: {
+    names: ["Written on one device", "Written on another"],
+    descriptor: "Descriptor",
+    text: "Text",
+    descriptorLink: "Link of the descriptor's blob",
+    objectLink: "Link of the object",
+    relations: {
+      oneObject: "One object. Both devices wrote the same bytes, so each gives it the same link, and a device that holds both holds it once.",
+      oneDescriptor: "Two objects with one descriptor. Neither device asked the other, and both link to the same description.",
+      twoDescriptors: "Two objects with two descriptors. The blobs that describe them differ, so their links differ.",
+    },
+  },
   entries: {
     key: "key",
     add: "Add an entry",

@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>The object format · Estoc playground</title>
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Ccircle cx=%228%22 cy=%228%22 r=%226%22 fill=%22%239acbbb%22/%3E%3C/svg%3E" />
-    <meta name="description" content="An Estoc object is a CBOR item with a link to a blob that describes it and data of any kind. Taken apart byte by byte, then read under Estoc Schema." />
+    <meta name="description" content="Data kept on a device has no server behind it to name it or to say what it is. What the descriptor and the data of an Estoc object say, then its CBOR bytes taken apart, and Estoc Schema as one way to read it." />
     <script type="module" src="../src/object/main.ts"></script>
   </head>
   <body>
@@ -17,11 +17,73 @@
       <h1>The object format</h1>
       <p class="language"><a href="zh/" hreflang="zh-Hant" lang="zh-Hant">中文</a></p>
       <p class="lede">
-        Estoc keeps its data as objects. An object is a CBOR item with two parts: a link to a blob that describes it, and data, which can be
-        any CBOR value. Here the format is taken apart byte by byte, and then read once more under Estoc Schema.
+        Local-first software keeps your data on your own device, where it is read and written with no network and can outlast the program
+        that wrote it. Data kept that way has no server behind it to give it a name, to say what it is, or to fetch what it refers to. An
+        Estoc object does those for itself. This page starts with what an object says, and then takes its bytes apart.
       </p>
 
-      <h2 id="blobs">Blobs and links</h2>
+      <h2 id="alone">Data with no server behind it</h2>
+      <p>
+        On a server, a row is understood from where it sits. The table says what it is, the database gives it an id, and the service in
+        front knows how to read it. Copied out on its own, it is a few values with no name and nothing to say what they are.
+      </p>
+      <p>
+        Data on a device is on its own all the time. It is written offline, copied to another device, handed to someone as a file, and
+        opened years later by a program its author had not heard of. What it needs in order to be understood, it has to hold or link to.
+        So an Estoc object
+      </p>
+      <ul>
+        <li>has a name that nobody assigns: its link, the hash of its bytes;</li>
+        <li>says what it is: its descriptor links to a blob that describes it;</li>
+        <li>refers to other data by link, so that a reference holds wherever the bytes are; and</li>
+        <li>travels with what it links to, as a bundle.</li>
+      </ul>
+
+      <h2 id="meaning">Descriptor and data</h2>
+      <p>
+        An object has two parts. The data is what this one object holds: the text of a note, the lines of an invoice. The descriptor is a
+        link to a blob that describes the object, and objects with the same descriptor share that one blob.
+      </p>
+      <div class="lab" data-lab="devices"></div>
+      <p class="try">
+        Two devices each write a note, with no network between them. Both descriptors link to the four bytes <code>note</code>, so the two
+        are the same link. Change one descriptor and they part. Give both notes the same text and the two are one object.
+      </p>
+      <p>
+        A link is the hash of the bytes it links to, and that is what lets a descriptor work offline. There is no registry to ask and
+        nobody owns a name: two people who write the same description get the same link, each on their own device, and a program tells
+        that two objects share a descriptor by comparing two links. A changed description is another blob with another link, so the
+        objects written before keep the description they were written to.
+      </p>
+      <p>
+        The description is a blob like any other. A device keeps it beside the objects it describes, and a bundle carries it with them,
+        so whoever holds an object can hold what describes it.
+      </p>
+      <p>
+        The format stops there. It does not say what the describing blob has to be, and it gives the data no meaning: that is left to the
+        program that reads, and two programs can read one object in two ways. Here the description is only the four bytes
+        <code>note</code>. Estoc's own way to read is <a href="#schema">Estoc Schema</a>, at the end of this page, where the description
+        is a schema that lists the object's fields.
+      </p>
+
+      <h2 id="closure">Links, closure and bundles</h2>
+      <p>
+        Data can hold links too: a note links to the photo it is about, a reply to the message it answers. Links are found without
+        knowing what an object means, so a program that makes nothing of a descriptor can still follow every link in the object.
+      </p>
+      <p>
+        An object with every blob it links to, directly or through others, is its closure. A device that holds the closure can read the
+        object to the end with no network. A bundle carries an object together with blobs of its closure in one file, and the same file
+        can go over HTTP, through a mailbox or on a USB stick.
+      </p>
+
+      <h2 id="encoding">The encoding</h2>
+      <p>
+        The rest of the page is how this is written in bytes. All of it is CBOR, so any CBOR decoder reads an object, and no reader has an
+        advantage over another.
+      </p>
+
+      <h3 id="blobs">Blobs and links</h3>
       <p>
         A blob is a sequence of bytes. Its link is the SHA-256 digest of those bytes, written outside CBOR as <code>sha256:</code> and 64
         hexadecimal digits. The link comes from the bytes alone: anyone who holds the same bytes gives them the same link, and a change to
@@ -29,42 +91,37 @@
       </p>
       <div class="lab" data-lab="blob"></div>
 
-      <h2 id="objects">Objects</h2>
+      <h3 id="objects">Objects</h3>
       <p>
         An object is a blob that encodes one CBOR item: the tag 1701799487 around an array of two. The first element is the descriptor, a
-        link; the second is the data. Inside an object, a link is a 32-byte digest under the tag 1701799457. In hexadecimal the two tags read
-        <code>656f663f</code> and <code>656f6621</code>, the ASCII of <code>eof?</code> and <code>eof!</code>, so an object shows what it is
-        in its first five bytes.
-      </p>
-      <p>
-        The descriptor links to the blob that describes the object, and the format does not say what that blob has to be. Here it is the
-        four bytes <code>note</code>. Objects with the same descriptor share that one blob, and the data is each object's own. What the two
-        mean is left to the application that reads them.
+        link; the second is the data, which can be any CBOR value. Inside an object, a link is a 32-byte digest under the tag 1701799457.
+        In hexadecimal the two tags read <code>656f663f</code> and <code>656f6621</code>, the ASCII of <code>eof?</code> and
+        <code>eof!</code>, so an object shows what it is in its first five bytes.
       </p>
       <div class="lab" data-lab="object"></div>
       <p class="try">
-        Point at a row to see the item it belongs to. As it starts, the object is the example in the specification, and its link begins
+        Point at a row to see the item it belongs to. As it starts, the object is the example in the specification: the descriptor links
+        to the blob <code>note</code>, the data is a map with a text and a link to the blob <code>a</code>, and the object's link begins
         <code>db2914e1</code>. Change <code>hello</code> and the link changes with it.
       </p>
 
-      <h2 id="encoding">One encoding, one link</h2>
+      <h3 id="deterministic">One encoding, one link</h3>
       <p>
         CBOR can write one value in more than one way, for example with a map's keys in another order. The format accepts every encoding,
         and each is a blob of its own with a link of its own. Choose <em>keys in the order above</em> and move <code>about</code> above
         <code>text</code>: the bytes and the link change. Under the core deterministic encoding of
         <a href="https://www.rfc-editor.org/rfc/rfc8949#section-4.2.1">RFC 8949</a>, keys are sorted by their encoding, and the order they
-        are entered in makes no difference.
+        are entered in makes no difference. That is what lets two devices give the same data one link without asking each other.
       </p>
 
-      <h2 id="closure">Links, closure and bundles</h2>
+      <h3 id="bundles">Links and bundles</h3>
       <p>
         The links of an object are all the tagged digests in it, at any depth, map keys and the contents of other tags included. Byte strings
-        are opaque. Only an object links to other blobs, and the closure of a blob is the blob and every blob it links to, directly or
-        through others.
+        are opaque. Only an object links to other blobs.
       </p>
       <p>
-        A bundle carries an object together with other blobs, meant to be its closure. It is a CBOR sequence: the root object's bytes as they
-        are, then each attachment once, as a byte string. Open the bundle under the object above to see it.
+        A bundle is a CBOR sequence: the root object's bytes as they are, then each attachment once, as a byte string. The attachments are
+        meant to be blobs of the root's closure. Open the bundle under the object above to see it.
       </p>
 
       <h2 id="schema">Estoc Schema</h2>
@@ -79,7 +136,8 @@
         <li>every value has the type of its field.</li>
       </ul>
       <p>
-        Both kinds are written in the core deterministic encoding, so the same schema, or the same data under one schema, has one link. An
+        A schema is an object, so it has a link of its own, is kept on the device and goes in a bundle like the data it describes. Both
+        kinds are written in the core deterministic encoding, so the same schema, or the same data under one schema, has one link. An
         object in another encoding, or one that does not fit, is neither kind. It is still an object, and its links are still its links.
       </p>
       <div class="lab" data-lab="schema"></div>

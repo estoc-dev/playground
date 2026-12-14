@@ -55,6 +55,18 @@ export const chinese: Copy = {
     none: "（無）",
     link: "link",
   },
+  devices: {
+    names: ["在一台裝置上寫的", "在另一台上寫的"],
+    descriptor: "descriptor",
+    text: "文字",
+    descriptorLink: "descriptor 那個 blob 的 link",
+    objectLink: "object 的 link",
+    relations: {
+      oneObject: "同一個 object。兩台裝置寫出同樣的 bytes，各自給它同樣的 link；同時持有兩份的裝置，只持有一個。",
+      oneDescriptor: "兩個 object，一個 descriptor。兩台裝置沒有問過對方，卻連到同一份描述。",
+      twoDescriptors: "兩個 object，兩個 descriptor。描述它們的 blob 不同，link 也就不同。",
+    },
+  },
   entries: {
     key: "key",
     add: "加一項",

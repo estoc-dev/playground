@@ -1,5 +1,5 @@
 import type { Label, Role } from "./anatomy.ts";
-import type { Encoding, Kind, Misfit, Problem } from "./eof.ts";
+import type { Encoding, Kind, Misfit, Problem, Relation } from "./eof.ts";
 
 export type Copy = {
   label(label: Label): string;
@@ -16,6 +16,14 @@ export type Copy = {
     readonly hexadecimal: string;
     readonly none: string;
     readonly link: string;
+  };
+  readonly devices: {
+    readonly names: readonly [string, string];
+    readonly descriptor: string;
+    readonly text: string;
+    readonly descriptorLink: string;
+    readonly objectLink: string;
+    readonly relations: Readonly<Record<Relation, string>>;
   };
   readonly entries: {
     readonly key: string;

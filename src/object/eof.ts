@@ -102,6 +102,17 @@ export function bundleOf(root: Blob, attachments: readonly Blob[]): Blob {
   return bundle;
 }
 
+export type Note = { readonly descriptor: Blob; readonly text: string };
+
+export const noteObjectOf = (note: Note): Blob => objectOf(note.descriptor, new Map([["text", note.text]]), "deterministic");
+
+export type Relation = "oneObject" | "oneDescriptor" | "twoDescriptors";
+
+export function relationOf(first: Note, second: Note): Relation {
+  if (linkTextOf(noteObjectOf(first)) === linkTextOf(noteObjectOf(second))) return "oneObject";
+  return linkTextOf(first.descriptor) === linkTextOf(second.descriptor) ? "oneDescriptor" : "twoDescriptors";
+}
+
 export const schemaRoot: Blob = blobOfText("Estoc Schema");
 
 export const fieldTypes = ["string", "integer", "boolean", "bytes", "link"] as const satisfies readonly Kind[];
