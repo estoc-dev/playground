@@ -14,6 +14,7 @@ export default defineConfig({
         facts: page("facts/index.html"),
         factsChinese: page("facts/zh/index.html"),
         model: page("model/index.html"),
+        object: page("object/index.html"),
       },
     },
   },

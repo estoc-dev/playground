@@ -1,5 +1,5 @@
 import type { Copy } from "./copy.ts";
-import { button, html } from "./dom.ts";
+import { button, html } from "../shared/dom.ts";
 import {
   canWriteContact,
   closureOf,

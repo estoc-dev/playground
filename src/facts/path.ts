@@ -1,5 +1,5 @@
 import type { Copy } from "./copy.ts";
-import { button, html, svg } from "./dom.ts";
+import { button, html, svg } from "../shared/dom.ts";
 import {
   type BlobId,
   blobOf,

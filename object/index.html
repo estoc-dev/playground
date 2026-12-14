@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>The object format · Estoc playground</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Ccircle cx=%228%22 cy=%228%22 r=%226%22 fill=%22%239acbbb%22/%3E%3C/svg%3E" />
+    <meta name="description" content="An Estoc object is a CBOR item with a link to a blob that describes it and data of any kind. Taken apart byte by byte, then read under Estoc Schema." />
+    <script type="module" src="../src/object/main.ts"></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="wordmark" href="../">Estoc playground</a>
+      <a href="https://github.com/estoc-dev/suite">estoc-dev/suite</a>
+    </header>
+    <main>
+      <h1>The object format</h1>
+      <p class="lede">
+        Estoc keeps its data as objects. An object is a CBOR item with two parts: a link to a blob that describes it, and data, which can be
+        any CBOR value. Here the format is taken apart byte by byte, and then read once more under Estoc Schema.
+      </p>
+
+      <h2 id="blobs">Blobs and links</h2>
+      <p>
+        A blob is a sequence of bytes. Its link is the SHA-256 digest of those bytes, written outside CBOR as <code>sha256:</code> and 64
+        hexadecimal digits. The link comes from the bytes alone: anyone who holds the same bytes gives them the same link, and a change to
+        any byte gives another.
+      </p>
+      <div class="lab" data-lab="blob"></div>
+
+      <h2 id="objects">Objects</h2>
+      <p>
+        An object is a blob that encodes one CBOR item: the tag 1701799487 around an array of two. The first element is the descriptor, a
+        link; the second is the data. Inside an object, a link is a 32-byte digest under the tag 1701799457. In hexadecimal the two tags read
+        <code>656f663f</code> and <code>656f6621</code>, the ASCII of <code>eof?</code> and <code>eof!</code>, so an object shows what it is
+        in its first five bytes.
+      </p>
+      <p>
+        The descriptor links to the blob that describes the object, and the format does not say what that blob has to be. Here it is the
+        four bytes <code>note</code>. Objects with the same descriptor share that one blob, and the data is each object's own. What the two
+        mean is left to the application that reads them.
+      </p>
+      <div class="lab" data-lab="object"></div>
+      <p class="try">
+        Point at a row to see the item it belongs to. As it starts, the object is the example in the specification, and its link begins
+        <code>db2914e1</code>. Change <code>hello</code> and the link changes with it.
+      </p>
+
+      <h2 id="encoding">One encoding, one link</h2>
+      <p>
+        CBOR can write one value in more than one way, for example with a map's keys in another order. The format accepts every encoding,
+        and each is a blob of its own with a link of its own. Choose <em>keys in the order above</em> and move <code>about</code> above
+        <code>text</code>: the bytes and the link change. Under the core deterministic encoding of
+        <a href="https://www.rfc-editor.org/rfc/rfc8949#section-4.2.1">RFC 8949</a>, keys are sorted by their encoding, and the order they
+        are entered in makes no difference.
+      </p>
+
+      <h2 id="closure">Links, closure and bundles</h2>
+      <p>
+        The links of an object are all the tagged digests in it, at any depth, map keys and the contents of other tags included. Byte strings
+        are opaque. Only an object links to other blobs, and the closure of a blob is the blob and every blob it links to, directly or
+        through others.
+      </p>
+      <p>
+        A bundle carries an object together with other blobs, meant to be its closure. It is a CBOR sequence: the root object's bytes as they
+        are, then each attachment once, as a byte string. Open the bundle under the object above to see it.
+      </p>
+
+      <h2 id="schema">Estoc Schema</h2>
+      <p>
+        The format leaves the meaning to whoever reads, and Estoc Schema is one way to read. A schema object is an object whose descriptor
+        links to the schema root, the 12-byte blob <code>Estoc Schema</code>, and whose data gives a title and the type of each field. A
+        data object is an object whose descriptor links to a schema object and whose data is a map that fits the schema:
+      </p>
+      <ul>
+        <li>every key names a field of the schema,</li>
+        <li>every field that is not optional is present, and</li>
+        <li>every value has the type of its field.</li>
+      </ul>
+      <p>
+        Both kinds are written in the core deterministic encoding, so the same schema, or the same data under one schema, has one link. An
+        object in another encoding, or one that does not fit, is neither kind. It is still an object, and its links are still its links.
+      </p>
+      <div class="lab" data-lab="schema"></div>
+      <p class="try">
+        As it starts, this is the specification's second example: the schema <code>Note</code> with the field <code>text</code>, and the
+        data <code>{"text": "hello"}</code>. Add a key the schema lacks, make a field required that the data leaves out, or put two entries
+        out of order under <em>keys in the order above</em>, and see which condition the object breaks.
+      </p>
+      <p>
+        A field can also be an array or a set of one of these types, and a string or an integer can carry a format such as
+        <code>date</code>. The editor leaves those out.
+      </p>
+
+      <h2 id="source">Where it is written</h2>
+      <p>
+        The format is specified in
+        <a href="https://github.com/estoc-dev/suite/blob/main/docs/object-format.md"><code>docs/object-format.md</code></a> and the schema
+        in <a href="https://github.com/estoc-dev/suite/blob/main/docs/schema.md"><code>docs/schema.md</code></a>, and
+        <code>@estoc/object</code> in <a href="https://github.com/estoc-dev/suite">estoc-dev/suite</a> implements both. That package is
+        not published yet, so this page runs a sketch of the encoding on <code>cbor2</code> and <code>@noble/hashes</code>, the libraries
+        the package uses, and its tests check the sketch against the examples in the specifications.
+      </p>
+    </main>
+    <footer class="site-footer"><a href="https://github.com/estoc-dev/playground">Source</a> · Apache-2.0</footer>
+  </body>
+</html>
