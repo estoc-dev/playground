@@ -2,8 +2,6 @@ import type { Copy } from "./copy.ts";
 
 const quoted = (text: string): string => JSON.stringify(text);
 
-const articled = (type: string): string => `${/^[aeiou]/.test(type) ? "an" : "a"} ${type}`;
-
 const plural = (count: number, noun: string): string => `${count} ${noun}${count === 1 ? "" : "s"}`;
 
 export const english: Copy = {
@@ -42,35 +40,33 @@ export const english: Copy = {
   misfit(misfit) {
     switch (misfit.kind) {
       case "unknownKey":
-        return `the key ${quoted(misfit.key)} names no field`;
+        return `The schema has no field named ${quoted(misfit.key)}.`;
       case "wrongType":
-        return `${quoted(misfit.key)} holds ${articled(misfit.held)}, and its field is ${articled(misfit.type)}`;
+        return `The expected type for ${quoted(misfit.key)} is ${misfit.type}. The value has type ${misfit.held}.`;
       case "missing":
-        return `the field ${quoted(misfit.name)} is missing`;
+        return `The required field ${quoted(misfit.name)} is missing.`;
     }
   },
   quoted,
   bytes: (count) => plural(count, "byte"),
   roles: { envelope: "object tag and array", descriptor: "descriptor", data: "data", link: "links in the data" },
-  encodings: { deterministic: "Core deterministic: keys sorted", entryOrder: "Keys in the order above" },
+  encodings: { deterministic: "Sort by encoded key", entryOrder: "Use input order" },
   blob: {
-    heading: "A blob, given as text",
+    heading: "Enter a blob as text",
     placeholder: "type anything",
     size: "Bytes",
     hexadecimal: "Hexadecimal",
     none: "(none)",
     link: "Link",
   },
-  devices: {
-    names: ["Written on one device", "Written on another"],
-    descriptor: "Descriptor",
-    text: "Text",
-    descriptorLink: "Link of the descriptor's blob",
-    objectLink: "Link of the object",
+  comparison: {
+    names: ["First draft", "Second draft"],
+    title: "Schema title",
+    schemaLink: "Link to the schema",
     relations: {
-      oneObject: "One object. Both devices wrote the same bytes, so each gives it the same link, and a device that holds both holds it once.",
-      oneDescriptor: "Two objects with one descriptor. Neither device asked the other, and both link to the same description.",
-      twoDescriptors: "Two objects with two descriptors. The blobs that describe them differ, so their links differ.",
+      oneObject: "The schema and the data match. Both sides have written the same object.",
+      oneDescriptor: "The two objects share a schema and have different data.",
+      twoDescriptors: "The schemas have the same fields but different titles. Each schema has its own link, so the two objects differ too.",
     },
   },
   entries: {
@@ -82,35 +78,41 @@ export const english: Copy = {
   fields: { name: "name", optional: "optional", add: "Add a field", newName: (count) => `field${count}` },
   object: {
     descriptor: "Descriptor",
-    asText: "A blob, given as text",
+    asText: "Linked blob",
     data: "Data",
     encoding: "Encoding",
     heading: "This object",
     size: "Size",
-    link: "Link",
+    link: "Object's link",
     linksTo: "Links to",
     closure: "Closure",
-    closureOf: (count) => `this object and the ${plural(count, "blob")} above, none of which is an object`,
-    noObject: (problem) => `No object: ${problem}.`,
+    closureOf: (count) => `${plural(count + 1, "blob")} in all, including this object and the ${plural(count, "blob")} above.`,
+    noObject: (problem) => `Cannot create an object because ${problem}.`,
   },
   bundle: {
-    summary: (bytes, attachments) => `The bundle: ${plural(bytes, "byte")}, the root and ${plural(attachments, "attachment")}`,
-    root: "the root, its bytes unchanged",
-    attachment: (name) => `${quoted(name)} as a byte string`,
+    article: "Blog post",
+    illustration: "Illustration",
+    schema: (title) => `Schema object ${quoted(title)}`,
+    attachments: "Attachments",
+    complete: "The file contains the whole closure of the post. The reader can take it offline.",
+    partial: "The reader will need a copy of each blob you left out.",
+    summary: (bytes, attachments) => `Bundle (${plural(bytes, "byte")}) with the root and ${plural(attachments, "attachment")}`,
+    root: "Root",
+    attachment: (name) => `${name} as a byte string`,
   },
   schema: {
     heading: "Schema",
     title: "Title",
-    verdict: "What it is",
-    notDeterministic: "An object, and neither kind: it is not in the core deterministic encoding. Its links are still its links.",
-    misfitsOf: (title) => `An object, and not a data object of ${quoted(title)}:`,
-    fitsOf: (title) => `A data object of ${quoted(title)}.`,
-    dataObject: "The data object",
-    schemaObject: "Its descriptor, the schema object",
-    schemaRoot: "Whose descriptor is the schema root",
+    verdict: "Does the data fit the schema?",
+    misfitsOf: (title) => `This object doesn't fit ${quoted(title)}.`,
+    fitsOf: (title) => `This is a data object of ${quoted(title)}.`,
+    dataObject: "The object",
+    schemaObject: "Its descriptor links to the schema object",
+    schemaRoot: "The schema object's descriptor links to the schema root",
     rootBlob: '"Estoc Schema", 12 bytes',
-    dataLinksTo: "And the data links to",
+    dataLinksTo: "The data also links to",
     schemaObjectHeading: "The schema object",
-    dataObjectHeading: "The data object",
+    dataObjectHeading: "The object",
+    encoding: "See the CBOR encoding of both objects",
   },
 };

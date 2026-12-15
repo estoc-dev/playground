@@ -76,9 +76,6 @@ export function objectOf(descriptor: Blob, data: unknown, encoding: Encoding): B
   return encode(new Tag(objectTag, [linkTo(descriptor), data]), optionsOf(encoding));
 }
 
-export const isDeterministic = (descriptor: Blob, data: unknown, encoding: Encoding): boolean =>
-  encoding === "deterministic" || hexOf(objectOf(descriptor, data, encoding)) === hexOf(objectOf(descriptor, data, "deterministic"));
-
 export function attachmentsOf(descriptor: Blob, targets: readonly Blob[]): Blob[] {
   const seen = new Set<string>();
   return [descriptor, ...targets].filter((blob) => {
@@ -100,17 +97,6 @@ export function bundleOf(root: Blob, attachments: readonly Blob[]): Blob {
     offset += part.length;
   }
   return bundle;
-}
-
-export type Note = { readonly descriptor: Blob; readonly text: string };
-
-export const noteObjectOf = (note: Note): Blob => objectOf(note.descriptor, new Map([["text", note.text]]), "deterministic");
-
-export type Relation = "oneObject" | "oneDescriptor" | "twoDescriptors";
-
-export function relationOf(first: Note, second: Note): Relation {
-  if (linkTextOf(noteObjectOf(first)) === linkTextOf(noteObjectOf(second))) return "oneObject";
-  return linkTextOf(first.descriptor) === linkTextOf(second.descriptor) ? "oneDescriptor" : "twoDescriptors";
 }
 
 export const schemaRoot: Blob = blobOfText("Estoc Schema");
@@ -138,6 +124,38 @@ export function schemaDataOf(schema: Schema): Map<string, unknown> | { readonly 
 }
 
 export const schemaObjectOf = (schemaData: Map<string, unknown>): Blob => objectOf(schemaRoot, schemaData, "deterministic");
+
+export const textField: Field = { name: "text", type: "string", isOptional: false };
+
+type Example = { readonly schemaObject: Blob; readonly dataObject: Blob };
+
+function exampleOf(schema: Schema, data: Map<string, unknown>): Example {
+  const schemaData = schemaDataOf(schema);
+  if ("problem" in schemaData) throw new Error(schemaData.problem.kind);
+  const schemaObject = schemaObjectOf(schemaData);
+  const dataObject = objectOf(schemaObject, data, "deterministic");
+  return { schemaObject, dataObject };
+}
+
+export function textExample(title: string, text: string): Example {
+  return exampleOf({ title, fields: [textField] }, new Map([[textField.name, text]]));
+}
+
+export function illustratedExample(title: string, text: string, image: Blob): Example {
+  const imageField: Field = { name: "image", type: "link", isOptional: false };
+  const data = new Map<string, unknown>([
+    [textField.name, text],
+    [imageField.name, linkTo(image)],
+  ]);
+  return exampleOf({ title, fields: [textField, imageField] }, data);
+}
+
+export type Relation = "oneObject" | "oneDescriptor" | "twoDescriptors";
+
+export function relationOf(first: Example, second: Example): Relation {
+  if (linkTextOf(first.dataObject) === linkTextOf(second.dataObject)) return "oneObject";
+  return linkTextOf(first.schemaObject) === linkTextOf(second.schemaObject) ? "oneDescriptor" : "twoDescriptors";
+}
 
 export type Misfit =
   | { readonly kind: "unknownKey"; readonly key: string }

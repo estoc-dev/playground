@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { describe, test } from "node:test";
+import { decode, decodeSequence } from "cbor2";
 import { anatomyOf } from "../src/object/anatomy.ts";
 import {
   attachmentsOf,
@@ -8,7 +10,7 @@ import {
   dataOf,
   type Entry,
   hexOf,
-  isDeterministic,
+  illustratedExample,
   linkTextOf,
   misfitsOf,
   objectOf,
@@ -17,6 +19,7 @@ import {
   schemaDataOf,
   schemaObjectOf,
   schemaRoot,
+  textExample,
 } from "../src/object/eof.ts";
 
 const dataFrom = (entries: readonly Entry[]) => {
@@ -57,7 +60,6 @@ describe("the object example of the format specification", () => {
   test("keys in entry order give another blob once the entries are swapped", () => {
     const swapped = dataFrom([...note].reverse());
     assert.notEqual(linkTextOf(objectOf(descriptor, swapped.map, "entryOrder")), linkTextOf(object));
-    assert.equal(isDeterministic(descriptor, swapped.map, "entryOrder"), false);
     assert.equal(linkTextOf(objectOf(descriptor, swapped.map, "deterministic")), linkTextOf(object));
   });
 
@@ -101,18 +103,44 @@ describe("the example of the schema specification", () => {
   });
 });
 
-describe("two notes written apart", () => {
-  const note = blobOfText("note");
+describe("the two drafts of the contract", () => {
+  const first = textExample("Contract", "Pay within 30 days.");
 
-  test("are one object when the descriptor and the text are the same", () => {
-    assert.equal(relationOf({ descriptor: note, text: "hello" }, { descriptor: blobOfText("note"), text: "hello" }), "oneObject");
+  test("changing the payment terms preserves the descriptor", () => {
+    const second = textExample("Contract", "Pay within 60 days.");
+    assert.equal(relationOf(first, second), "oneDescriptor");
   });
 
-  test("have one descriptor when only the text differs", () => {
-    assert.equal(relationOf({ descriptor: note, text: "hello" }, { descriptor: note, text: "buy milk" }), "oneDescriptor");
+  test("the same terms under the same schema give the same object", () => {
+    assert.equal(relationOf(first, textExample("Contract", "Pay within 30 days.")), "oneObject");
   });
 
-  test("have two descriptors when the describing blobs differ", () => {
-    assert.equal(relationOf({ descriptor: note, text: "hello" }, { descriptor: blobOfText("memo"), text: "hello" }), "twoDescriptors");
+  test("the same words in a note give a different descriptor and a different object", () => {
+    const note = textExample("Note", "Pay within 30 days.");
+    assert.equal(relationOf(first, note), "twoDescriptors");
+    assert.notEqual(linkTextOf(first.schemaObject), linkTextOf(note.schemaObject));
+    assert.notEqual(linkTextOf(first.dataObject), linkTextOf(note.dataObject));
+  });
+});
+
+describe("the illustrated blog post", () => {
+  const image = blobOfText(readFileSync(new URL("../src/object/sunset.svg", import.meta.url), "utf8"));
+  const { dataObject, schemaObject } = illustratedExample("Article", "Sunset over the bay.", image);
+
+  test("the post links to its schema and the illustration, and the schema links to the schema root", () => {
+    const [descriptor, data] = anatomyOf(dataObject).children[0]!.children;
+    const imageLink = data!.children.find((item) => item.role === "link");
+    const schemaDescriptor = anatomyOf(schemaObject).children[0]!.children[0];
+    assert.equal(`sha256:${descriptor?.children[0]?.content}`, linkTextOf(schemaObject));
+    assert.equal(`sha256:${imageLink?.children[0]?.content}`, linkTextOf(image));
+    assert.equal(`sha256:${schemaDescriptor?.children[0]?.content}`, linkTextOf(schemaRoot));
+  });
+
+  test("the bundle starts with the same post for each selection of attachments", () => {
+    for (const attachments of [[schemaObject, schemaRoot, image], [schemaObject, schemaRoot], []]) {
+      const bundle = bundleOf(dataObject, attachments);
+      assert.deepEqual(bundle.subarray(0, dataObject.length), dataObject);
+      assert.deepEqual([...decodeSequence(bundle)], [decode(dataObject), ...attachments]);
+    }
   });
 });

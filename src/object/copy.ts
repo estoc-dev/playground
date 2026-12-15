@@ -17,12 +17,10 @@ export type Copy = {
     readonly none: string;
     readonly link: string;
   };
-  readonly devices: {
+  readonly comparison: {
     readonly names: readonly [string, string];
-    readonly descriptor: string;
-    readonly text: string;
-    readonly descriptorLink: string;
-    readonly objectLink: string;
+    readonly title: string;
+    readonly schemaLink: string;
     readonly relations: Readonly<Record<Relation, string>>;
   };
   readonly entries: {
@@ -51,6 +49,12 @@ export type Copy = {
     noObject(problem: string): string;
   };
   readonly bundle: {
+    readonly article: string;
+    readonly illustration: string;
+    schema(title: string): string;
+    readonly attachments: string;
+    readonly complete: string;
+    readonly partial: string;
     summary(bytes: number, attachments: number): string;
     readonly root: string;
     attachment(name: string): string;
@@ -59,7 +63,6 @@ export type Copy = {
     readonly heading: string;
     readonly title: string;
     readonly verdict: string;
-    readonly notDeterministic: string;
     misfitsOf(title: string): string;
     fitsOf(title: string): string;
     readonly dataObject: string;
@@ -69,5 +72,6 @@ export type Copy = {
     readonly dataLinksTo: string;
     readonly schemaObjectHeading: string;
     readonly dataObjectHeading: string;
+    readonly encoding: string;
   };
 };

@@ -1,3 +1,53 @@
+.layout {
+  padding: 0.6rem 1rem;
+  background: var(--surface);
+  border-radius: 8px;
+}
+
+.layout dd {
+  margin: 0;
+}
+
+.layout dd + dt {
+  margin-top: 0.6rem;
+}
+
+.layout .schema-field {
+  display: block;
+  padding-left: 2ch;
+}
+
+main > .encoding {
+  max-width: none;
+  margin-block: 3.2rem;
+}
+
+.encoding > :not(.lab) {
+  max-width: 44rem;
+  margin-inline: auto;
+}
+
+.encoding > summary {
+  margin-bottom: 1rem;
+  font-weight: 600;
+  font-size: 1.15rem;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.illustration:not([hidden]) {
+  display: block;
+  width: min(100%, 20rem);
+  margin-top: 12px;
+  border-radius: 6px;
+}
+
+.panel h4:has(a[download]) {
+  font-size: 1rem;
+  text-transform: none;
+  letter-spacing: normal;
+}
+
 .lab input.key,
 .lab input.value {
   font: 14px var(--mono);
@@ -247,11 +297,15 @@ code.hexline {
   color: var(--ink-soft);
 }
 
-.bundle {
+.bundle .hex {
+  width: 67ch;
+}
+
+.anatomy + .bundle {
   margin-top: 12px;
 }
 
-.bundle summary {
+.lab summary {
   cursor: pointer;
   color: var(--ink-soft);
   font-size: 14px;

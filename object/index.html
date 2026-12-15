@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>The object format · Estoc playground</title>
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Ccircle cx=%228%22 cy=%228%22 r=%226%22 fill=%22%239acbbb%22/%3E%3C/svg%3E" />
-    <meta name="description" content="Data kept on a device has no server behind it to name it or to say what it is. What the descriptor and the data of an Estoc object say, then its CBOR bytes taken apart, and Estoc Schema as one way to read it." />
+    <meta name="description" content="On a network where each person owns and manages their own data, Estoc uses objects to keep and exchange it. See how objects share a schema and travel with attachments in a .eof file." />
     <script type="module" src="../src/object/main.ts"></script>
   </head>
   <body>
@@ -16,149 +16,199 @@
     <main>
       <h1>The object format</h1>
       <p class="language"><a href="zh/" hreflang="zh-Hant" lang="zh-Hant">中文</a></p>
-      <p class="lede">
-        Local-first software keeps your data on your own device, where it is read and written with no network and can outlast the program
-        that wrote it. Data kept that way has no server behind it to give it a name, to say what it is, or to fetch what it refers to. An
-        Estoc object does those for itself. This page starts with what an object says, and then takes its bytes apart.
+
+      <h2 id="alone">Keeping our own records</h2>
+      <p>
+        Imagine an internet where each person is sovereign, owning and managing their own data.
+        We each keep records on our own devices and draw on them to decide what to do next.
+        Our records can differ quite a bit, yet sometimes we need to point to exactly the same thing.
+      </p>
+      <p>
+        In Estoc, the basic unit of data we keep and exchange is an object.
+        When I draft a contract, I create an object. Changing the payment terms from 30 days to 60 gives me a second object.
+        When you sign one of the drafts, your signature is a third object. It holds a link to the draft you signed.
+      </p>
+      <p>
+        An object is content-addressed. Its link is the SHA-256 hash of its bytes.
+        I can compare the link in your signature with those of the two drafts right here on my device.
+        If I change the payment terms again, your signature still points to the draft you signed.
       </p>
 
-      <h2 id="alone">Data with no server behind it</h2>
+      <h2 id="meaning">What do the drafts have in common?</h2>
       <p>
-        On a server, a row is understood from where it sits. The table says what it is, the database gives it an id, and the service in
-        front knows how to read it. Copied out on its own, it is a few values with no name and nothing to say what they are.
+        A link picks out one particular draft. What if I want to find all the contracts I have?
+        I wrote some myself. Others came from people using different apps.
+        The words “Pay within 30 days” could just as easily be a note I made to myself. How would my app tell?
       </p>
       <p>
-        Data on a device is on its own all the time. It is written offline, copied to another device, handed to someone as a file, and
-        opened years later by a program its author had not heard of. What it needs in order to be understood, it has to hold or link to.
-        So an Estoc object
+        Suppose we agree to write contracts to a schema called <code>Contract</code>. It's a short guide to the structure
+        of a contract. For this example it calls for just one field, a string called <code>text</code>.
+        Any number of contracts, written by anyone, can share that schema.
       </p>
-      <ul>
-        <li>has a name that nobody assigns: its link, the hash of its bytes;</li>
-        <li>says what it is: its descriptor links to a blob that describes it;</li>
-        <li>refers to other data by link, so that a reference holds wherever the bytes are; and</li>
-        <li>travels with what it links to, as a bundle.</li>
-      </ul>
-
-      <h2 id="meaning">Descriptor and data</h2>
       <p>
-        An object has two parts. The data is what this one object holds: the text of a note, the lines of an invoice. The descriptor is a
-        link to a blob that describes the object, and objects with the same descriptor share that one blob.
+        We write the schema once as a blob. In each contract we put a link to the shared schema,
+        followed by that contract's own data.
       </p>
-      <div class="lab" data-lab="devices"></div>
+      <p class="layout"><code>[<span class="local-ink">link(schema)</span>, <span class="peer-ink">data</span>]</code></p>
+      <p>
+        Now my app can find the objects on my device that link to this schema in the first position and check their data
+        against it. Someone else might also call their schema <code>Contract</code>. If they define different fields,
+        the two schemas have different links.
+      </p>
       <p class="try">
-        Two devices each write a note, with no network between them. Both descriptors link to the four bytes <code>note</code>, so the two
-        are the same link. Change one descriptor and they part. Give both notes the same text and the two are one object.
+        Which link do the drafts share? Change <code>60</code> back to <code>30</code> in the second draft.
+        Then change its schema title to <code>Note</code>. Do the same words in a contract and a note give you the same object?
+      </p>
+      <div class="lab" data-lab="comparison"></div>
+
+      <h2 id="objects">What if we don't need a schema?</h2>
+      <p>
+        Two apps exchanging Markdown might want to skip the field name and send the text directly.
+        They could agree that whenever the first item links to the eight bytes <code>markdown</code>,
+        the second is a string to read as Markdown.
+      </p>
+      <p>Here's the layout the contract and the Markdown document have in common.</p>
+      <p class="layout"><code>[<span class="local-ink">descriptor: link</span>, <span class="peer-ink">data: any</span>]</code></p>
+      <p>
+        This is the Estoc Object Format. An object is written in CBOR. Its first item, the <em>descriptor</em>,
+        is a link to any blob. Its second, the <em>data</em>, can be any CBOR value. Applications decide how to interpret the two.
       </p>
       <p>
-        A link is the hash of the bytes it links to, and that is what lets a descriptor work offline. There is no registry to ask and
-        nobody owns a name: two people who write the same description get the same link, each on their own device, and a program tells
-        that two objects share a descriptor by comparing two links. A changed description is another blob with another link, so the
-        objects written before keep the description they were written to.
-      </p>
-      <p>
-        The description is a blob like any other. A device keeps it beside the objects it describes, and a bundle carries it with them,
-        so whoever holds an object can hold what describes it.
-      </p>
-      <p>
-        The format stops there. It does not say what the describing blob has to be, and it gives the data no meaning: that is left to the
-        program that reads, and two programs can read one object in two ways. Here the description is only the four bytes
-        <code>note</code>. Estoc's own way to read is <a href="#schema">Estoc Schema</a>, at the end of this page, where the description
-        is a schema that lists the object's fields.
+        Links have their own CBOR tag. Even if my app has no idea how to read your object, it can tell
+        which blobs the object refers to and which ones I'm missing.
       </p>
 
-      <h2 id="closure">Links, closure and bundles</h2>
+      <h2 id="schema">The schema is an object too</h2>
       <p>
-        Data can hold links too: a note links to the photo it is about, a reply to the message it answers. Links are found without
-        knowing what an object means, so a program that makes nothing of a descriptor can still follow every link in the object.
+        Back to the contract. Estoc Schema gives each position a particular use.
+        The descriptor links to a <em>schema object</em>, and the data is a map that fits the schema.
+        Write out the first draft and its schema and you can see the same layout twice.
       </p>
+      <dl class="layout">
+        <dt>The first draft</dt>
+        <dd><code>[<span class="local-ink">link(Contract)</span>, <span class="peer-ink">{"text": "Pay within 30 days."}</span>]</code></dd>
+        <dt>The <code>Contract</code> schema</dt>
+        <dd><code>[<span class="local-ink">link(schema root)</span>, <span class="peer-ink">{<br />
+          <span class="schema-field">"title": "Contract",</span>
+          <span class="schema-field">"fields": {"text": {"type": "string"}}</span>}</span>]</code></dd>
+      </dl>
       <p>
-        An object with every blob it links to, directly or through others, is its closure. A device that holds the closure can read the
-        object to the end with no network. A bundle carries an object together with blobs of its closure in one file, and the same file
-        can go over HTTP, through a mailbox or on a USB stick.
+        How does a reader recognise the second object as a schema? Its descriptor links to a fixed blob called
+        the <em>schema root</em>, just the 12 bytes <code>Estoc Schema</code>. A reader that understands Estoc Schema
+        recognises that link. It knows to look in <code>title</code> for the name and in <code>fields</code> for the field definitions.
+        The chain ends here.
       </p>
-
-      <h2 id="encoding">The encoding</h2>
-      <p>
-        The rest of the page is how this is written in bytes. All of it is CBOR, so any CBOR decoder reads an object, and no reader has an
-        advantage over another.
-      </p>
-
-      <h3 id="blobs">Blobs and links</h3>
-      <p>
-        A blob is a sequence of bytes. Its link is the SHA-256 digest of those bytes, written outside CBOR as <code>sha256:</code> and 64
-        hexadecimal digits. The link comes from the bytes alone: anyone who holds the same bytes gives them the same link, and a change to
-        any byte gives another.
-      </p>
-      <div class="lab" data-lab="blob"></div>
-
-      <h3 id="objects">Objects</h3>
-      <p>
-        An object is a blob that encodes one CBOR item: the tag 1701799487 around an array of two. The first element is the descriptor, a
-        link; the second is the data, which can be any CBOR value. Inside an object, a link is a 32-byte digest under the tag 1701799457.
-        In hexadecimal the two tags read <code>656f663f</code> and <code>656f6621</code>, the ASCII of <code>eof?</code> and
-        <code>eof!</code>, so an object shows what it is in its first five bytes.
-      </p>
-      <div class="lab" data-lab="object"></div>
       <p class="try">
-        Point at a row to see the item it belongs to. As it starts, the object is the example in the specification: the descriptor links
-        to the blob <code>note</code>, the data is a map with a text and a link to the blob <code>a</code>, and the object's link begins
-        <code>db2914e1</code>. Change <code>hello</code> and the link changes with it.
-      </p>
-
-      <h3 id="deterministic">One encoding, one link</h3>
-      <p>
-        CBOR can write one value in more than one way, for example with a map's keys in another order. The format accepts every encoding,
-        and each is a blob of its own with a link of its own. Choose <em>keys in the order above</em> and move <code>about</code> above
-        <code>text</code>: the bytes and the link change. Under the core deterministic encoding of
-        <a href="https://www.rfc-editor.org/rfc/rfc8949#section-4.2.1">RFC 8949</a>, keys are sorted by their encoding, and the order they
-        are entered in makes no difference. That is what lets two devices give the same data one link without asking each other.
-      </p>
-
-      <h3 id="bundles">Links and bundles</h3>
-      <p>
-        The links of an object are all the tagged digests in it, at any depth, map keys and the contents of other tags included. Byte strings
-        are opaque. Only an object links to other blobs.
-      </p>
-      <p>
-        A bundle is a CBOR sequence: the root object's bytes as they are, then each attachment once, as a byte string. The attachments are
-        meant to be blobs of the root's closure. Open the bundle under the object above to see it.
-      </p>
-
-      <h2 id="schema">Estoc Schema</h2>
-      <p>
-        The format leaves the meaning to whoever reads, and Estoc Schema is one way to read. A schema object is an object whose descriptor
-        links to the schema root, the 12-byte blob <code>Estoc Schema</code>, and whose data gives a title and the type of each field. A
-        data object is an object whose descriptor links to a schema object and whose data is a map that fits the schema:
-      </p>
-      <ul>
-        <li>every key names a field of the schema,</li>
-        <li>every field that is not optional is present, and</li>
-        <li>every value has the type of its field.</li>
-      </ul>
-      <p>
-        A schema is an object, so it has a link of its own, is kept on the device and goes in a bundle like the data it describes. Both
-        kinds are written in the core deterministic encoding, so the same schema, or the same data under one schema, has one link. An
-        object in another encoding, or one that does not fit, is neither kind. It is still an object, and its links are still its links.
+        Leave the wording of the contract alone. In the schema, change the type of <code>text</code> from
+        <code>string</code> to <code>integer</code>. Which links change? What can the reader still make out?
       </p>
       <div class="lab" data-lab="schema"></div>
-      <p class="try">
-        As it starts, this is the specification's second example: the schema <code>Note</code> with the field <code>text</code>, and the
-        data <code>{"text": "hello"}</code>. Add a key the schema lacks, make a field required that the data leaves out, or put two entries
-        out of order under <em>keys in the order above</em>, and see which condition the object breaks.
+      <p>
+        The reader can still find every link in the object, even though the sentence fails the check for an integer.
+        The wording is identical, but changing the schema changes the contract's link.
+        Your signature singles out both the wording and the exact schema we used at the time.
       </p>
       <p>
-        A field can also be an array or a set of one of these types, and a string or an integer can carry a format such as
-        <code>date</code>. The editor leaves those out.
+        Now I can ask the question in reverse. Which signatures do I have on this draft?
+        I look for objects whose descriptor links to the <code>Signature</code> schema,
+        then check which draft the <code>object</code> field in their data links to.
+      </p>
+      <p>
+        The schema lets my app check for a link in <code>object</code> and a byte string in <code>signature</code>.
+        My app still has to verify the signature. Whether I trust the signer is a judgement I make from my own records.
       </p>
 
-      <h2 id="source">Where it is written</h2>
+      <h2 id="closure">Taking a blog post offline</h2>
       <p>
-        The format is specified in
-        <a href="https://github.com/estoc-dev/suite/blob/main/docs/object-format.md"><code>docs/object-format.md</code></a> and the schema
-        in <a href="https://github.com/estoc-dev/suite/blob/main/docs/schema.md"><code>docs/schema.md</code></a>, and
-        <code>@estoc/object</code> in <a href="https://github.com/estoc-dev/suite">estoc-dev/suite</a> implements both. That package is
-        not published yet, so this page runs a sketch of the encoding on <code>cbor2</code> and <code>@noble/hashes</code>, the libraries
-        the package uses, and its tests check the sketch against the examples in the specifications.
+        There's a catch to sharing things by link. Say I send you an illustrated blog post to read on a trip.
+        You have the link to the illustration. Do you have the picture?
+      </p>
+      <p>
+        Suppose the post uses an <code>Article</code> schema with the words in <code>text</code> and a link to the illustration
+        in <code>image</code>. From the post we can follow the descriptor to the schema and from there to the schema root.
+        The link in the data takes us to the picture. A blob together with every blob it links to, directly or indirectly,
+        is its <em>closure</em>.
+      </p>
+      <h3 id="bundles">One file called <code>post.eof</code></h3>
+      <p>
+        Pack those four blobs into one file and you can take the whole post with you. We call this a <em>bundle</em>.
+        It's a CBOR sequence. The first item, the root, is the post itself, byte for byte.
+        The remaining blobs are attachments. Each goes in once as a byte string, in any order.
+      </p>
+      <p class="try">
+        Suppose you already have the picture. Uncheck it and watch the file size and the link to the post.
+        Try leaving just the root. You can download <code>post.eof</code> with any selection.
+      </p>
+      <div class="lab" data-lab="bundle"></div>
+      <p>
+        What an object refers to is fixed when you write it. Which blobs travel with it can wait until you know
+        who you're sending it to. Include the entire closure and the file is self-contained.
+      </p>
+      <p>
+        I already have both drafts of the contract, so you can leave it out when you send me
+        your signature. For someone else to verify it offline, you can include the draft you signed and everything
+        they need to verify it. The signature in both bundles is the same object.
+      </p>
+
+      <details class="encoding" id="encoding">
+        <summary>A closer look at the CBOR encoding</summary>
+        <p>
+          Here's the example from the format specification. The descriptor links directly to the four bytes <code>note</code>.
+          In the data, <code>about</code> links to a one-byte blob, <code>a</code>. This example uses no schema.
+        </p>
+        <h3 id="blobs">Two ways to write a link</h3>
+        <p>
+          In CBOR a link is a tagged byte string holding 32 bytes. In text it starts with <code>sha256:</code>
+          followed by the 64 lowercase hexadecimal digits of the hash.
+        </p>
+        <div class="lab" data-lab="blob"></div>
+        <h3>One object, two links</h3>
+        <p class="try">
+          Find the descriptor and the value of <code>about</code> in the 102 bytes below.
+          Point at the tag of each link to see which bytes belong to it.
+        </p>
+        <div class="lab" data-lab="object"></div>
+        <p>
+          The object is one CBOR item. Its outer tag, <code>1701799487</code>, wraps an array with the descriptor
+          followed by the data. Both links have tag <code>1701799457</code> around a byte string holding the 32 bytes of a hash.
+          In hexadecimal the object and link tags are <code>656f663f</code> and <code>656f6621</code>.
+          Read as ASCII, they spell <code>eof?</code> and <code>eof!</code>.
+        </p>
+        <p>
+          A program looks for the link tag throughout the object, including in map keys and inside other tags.
+          It stops at byte strings. Even a program that has no idea what <code>note</code> means can tell which blobs
+          the object links to. Open the bundle above to see how the attachments <code>note</code> and <code>a</code> bring the file to 109 bytes.
+        </p>
+        <h3 id="deterministic">Two ways to write the same map</h3>
+        <p class="try">
+          Choose <em>Use input order</em> and press ↑ next to <code>about</code> to move it above <code>text</code>.
+          Check the object's link, then switch back to <em>Sort by encoded key</em>.
+        </p>
+        <p>
+          CBOR lets you write the entries of the same map in either order. The Estoc Object Format accepts both encodings.
+          The bytes differ, so you get two objects, each with its own link.
+        </p>
+        <p>
+          Estoc Schema requires the core deterministic encoding of <a href="https://www.rfc-editor.org/rfc/rfc8949#section-4.2.1">RFC 8949</a>
+          for both schema objects and data objects. One of its rules sorts map keys by their encoded bytes. This gives each schema a single link,
+          and writing the same data under that schema gives you the same link each time.
+        </p>
+        <p>
+          To qualify as a data object the map must also fit the schema. Each key must name a field, each value must have that field's type,
+          and all required fields must be present.
+        </p>
+      </details>
+
+      <h2 id="source">Specifications and implementation</h2>
+      <p>
+        The <a href="https://github.com/estoc-dev/suite/blob/main/docs/object-format.md">Estoc Object Format</a> defines objects, links and bundles.
+        <a href="https://github.com/estoc-dev/suite/blob/main/docs/schema.md">Estoc Schema</a> defines schema objects and data objects.
+        To reproduce its example in the schema editor, change the title to <code>Note</code>, keep <code>text</code> as a string and enter <code>hello</code>.
+      </p>
+      <p>
+        The implementations are in <a href="https://github.com/estoc-dev/suite">estoc-dev/suite</a>.
+        The packages aren't published yet. This page demonstrates the encoding using the same two libraries,
+        <code>cbor2</code> and <code>@noble/hashes</code>. The tests check the results against the examples in the specifications.
       </p>
     </main>
     <footer class="site-footer"><a href="https://github.com/estoc-dev/playground">Source</a> · Apache-2.0</footer>

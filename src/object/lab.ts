@@ -14,13 +14,11 @@ import {
   fieldTypes,
   type FieldType,
   hexOf,
-  isDeterministic,
+  illustratedExample,
   type Kind,
   kinds,
   linkTextOf,
   misfitsOf,
-  type Note,
-  noteObjectOf,
   objectOf,
   type Problem,
   relationOf,
@@ -28,7 +26,10 @@ import {
   schemaDataOf,
   schemaObjectOf,
   schemaRoot,
+  textExample,
+  textField,
 } from "./eof.ts";
+import sunset from "./sunset.svg?raw";
 
 type Row = { readonly path: string; readonly depth: number; readonly hex: string; readonly label: string; readonly role: Role };
 
@@ -142,11 +143,11 @@ function entriesEditor(entries: Entry[], onChange: () => void, copy: Copy): HTML
   return html("div", undefined, list, html("div", "buttons", add));
 }
 
-function encodingChooser(name: string, value: Encoding, onChange: (value: Encoding) => void, copy: Copy): HTMLElement {
+function encodingChooser(value: Encoding, onChange: (value: Encoding) => void, copy: Copy): HTMLElement {
   const choice = (encoding: Encoding) => {
     const radio = html("input");
     radio.type = "radio";
-    radio.name = name;
+    radio.name = "object-encoding";
     radio.checked = encoding === value;
     radio.addEventListener("change", () => onChange(encoding));
     return html("label", "choice", radio, copy.encodings[encoding]);
@@ -164,19 +165,26 @@ function blobName(blob: Blob): string {
 const blobList = (blobs: readonly Blob[], copy: Copy): HTMLElement =>
   html("ul", "blobs", ...blobs.map((blob) => html("li", undefined, html("span", "blob", copy.quoted(blobName(blob))), " ", linkLine(blob))));
 
-function bundleView(root: Blob, attachments: readonly Blob[], copy: Copy): HTMLElement {
+type Attachment = { readonly name: string; readonly blob: Blob };
+
+function renderBundle(view: HTMLDetailsElement, root: Blob, attachments: readonly Attachment[], copy: Copy): Blob {
   const lines = [
     html("div", "row role-envelope", html("span", "hex", chunksOf(hexOf(root)).join("\n")), html("span", "label", copy.bundle.root)),
-    ...attachments.map((blob) =>
-      html("div", "row role-plain", html("span", "hex", hexOf(attachmentEncodingOf(blob))), html("span", "label", copy.bundle.attachment(blobName(blob)))),
+    ...attachments.map(({ name, blob }) =>
+      html(
+        "div",
+        "row role-plain",
+        html("span", "hex", chunksOf(hexOf(attachmentEncodingOf(blob))).join("\n")),
+        html("span", "label", copy.bundle.attachment(name)),
+      ),
     ),
   ];
-  return html(
-    "details",
-    "bundle",
-    html("summary", undefined, copy.bundle.summary(bundleOf(root, attachments).length, attachments.length)),
+  const bundle = bundleOf(root, attachments.map(({ blob }) => blob));
+  view.replaceChildren(
+    html("summary", undefined, copy.bundle.summary(bundle.length, attachments.length)),
     html("div", "anatomy", ...lines),
   );
+  return bundle;
 }
 
 function definition(term: string, ...description: (Node | string)[]): Node[] {
@@ -194,6 +202,7 @@ export function mountObjectLab(root: HTMLElement, copy: Copy): void {
   const descriptorLink = html("p", "under");
   const answer = html("div", "panel answer");
   const anatomy = html("div", "anatomy-frame");
+  const bundle = html("details", "bundle");
 
   const render = () => {
     const descriptor = blobOfText(descriptorText);
@@ -217,7 +226,9 @@ export function mountObjectLab(root: HTMLElement, copy: Copy): void {
         ...definition(copy.object.closure, copy.object.closureOf(attachments.length)),
       ),
     );
-    anatomy.replaceChildren(legend(copy), anatomyView(object, copy), bundleView(object, attachments, copy));
+    const named = attachments.map((blob) => ({ name: copy.quoted(blobName(blob)), blob }));
+    renderBundle(bundle, object, named, copy);
+    anatomy.replaceChildren(legend(copy), anatomyView(object, copy), bundle);
   };
 
   const editor = html(
@@ -229,7 +240,7 @@ export function mountObjectLab(root: HTMLElement, copy: Copy): void {
     html("h4", undefined, copy.object.data),
     entriesEditor(entries, render, copy),
     html("h4", undefined, copy.object.encoding),
-    encodingChooser("object-encoding", encoding, (next) => ((encoding = next), render()), copy),
+    encodingChooser(encoding, (next) => ((encoding = next), render()), copy),
   );
 
   root.append(html("div", "lab-panels", editor, answer), anatomy);
@@ -277,14 +288,15 @@ function fieldsEditor(fields: Field[], onChange: () => void, copy: Copy): HTMLEl
   return html("div", undefined, list, html("div", "buttons", add));
 }
 
+const contract = { title: "Contract", text: "Pay within 30 days." };
+
 export function mountSchemaLab(root: HTMLElement, copy: Copy): void {
-  let title = "Note";
-  let encoding: Encoding = "deterministic";
-  const fields: Field[] = [{ name: "text", type: "string", isOptional: false }];
-  const entries: Entry[] = [{ key: "text", kind: "string", value: "hello" }];
+  let title = contract.title;
+  const fields: Field[] = [textField];
+  const entries: Entry[] = [{ key: textField.name, kind: textField.type, value: contract.text }];
 
   const answer = html("div", "panel answer");
-  const anatomy = html("div", "anatomy-frame");
+  const anatomy = html("details", "anatomy-frame");
 
   const render = () => {
     const schema: Schema = { title, fields };
@@ -297,11 +309,10 @@ export function mountSchemaLab(root: HTMLElement, copy: Copy): void {
     if ("problem" in schemaData) return stop(schemaData.problem);
     if ("problem" in parsed) return stop(parsed.problem);
     const schemaObject = schemaObjectOf(schemaData);
-    const dataObject = objectOf(schemaObject, parsed.data.map, encoding);
+    const dataObject = objectOf(schemaObject, parsed.data.map, "deterministic");
     const misfits = misfitsOf(entries, schema);
-    const verdict = !isDeterministic(schemaObject, parsed.data.map, encoding)
-      ? html("p", "verdict neither", copy.schema.notDeterministic)
-      : misfits.length > 0
+    const verdict =
+      misfits.length > 0
         ? html(
             "div",
             "verdict neither",
@@ -323,11 +334,12 @@ export function mountSchemaLab(root: HTMLElement, copy: Copy): void {
       ),
     );
     anatomy.replaceChildren(
+      html("summary", undefined, copy.schema.encoding),
       legend(copy),
-      html("h4", undefined, copy.schema.schemaObjectHeading),
-      anatomyView(schemaObject, copy),
       html("h4", undefined, copy.schema.dataObjectHeading),
       anatomyView(dataObject, copy),
+      html("h4", undefined, copy.schema.schemaObjectHeading),
+      anatomyView(schemaObject, copy),
     );
   };
 
@@ -339,8 +351,6 @@ export function mountSchemaLab(root: HTMLElement, copy: Copy): void {
     fieldsEditor(fields, render, copy),
     html("h4", undefined, copy.object.data),
     entriesEditor(entries, render, copy),
-    html("h4", undefined, copy.object.encoding),
-    encodingChooser("schema-encoding", encoding, (next) => ((encoding = next), render()), copy),
   );
 
   root.append(html("div", "lab-panels", editor, answer), anatomy);
@@ -362,44 +372,102 @@ export function mountBlobLab(root: HTMLElement, copy: Copy): void {
   render("a");
 }
 
-export function mountDeviceLab(root: HTMLElement, copy: Copy): void {
-  const notes: [{ descriptorText: string; text: string }, { descriptorText: string; text: string }] = [
-    { descriptorText: "note", text: "hello" },
-    { descriptorText: "note", text: "buy milk" },
-  ];
-  const noteOf = (index: 0 | 1): Note => ({ descriptor: blobOfText(notes[index].descriptorText), text: notes[index].text });
-
-  const links = [html("dl"), html("dl")] as const;
-  const relation = html("p", "relation");
-
-  const render = () => {
-    for (const index of [0, 1] as const) {
-      const note = noteOf(index);
-      links[index].replaceChildren(
-        ...definition(copy.devices.descriptorLink, linkLine(note.descriptor)),
-        ...definition(copy.devices.objectLink, linkLine(noteObjectOf(note))),
-      );
-    }
-    const kind = relationOf(noteOf(0), noteOf(1));
-    relation.className = `relation ${kind}`;
-    relation.textContent = copy.devices.relations[kind];
-  };
-
-  const panel = (index: 0 | 1) =>
-    html(
+export function mountComparisonLab(root: HTMLElement, copy: Copy): void {
+  const panel = (name: string, initialText: string) => {
+    const links = html("dl");
+    const title = input(contract.title, render, "value");
+    const text = input(initialText, render, "value");
+    const element = html(
       "div",
       "panel",
-      html("h4", undefined, copy.devices.names[index]),
-      html(
-        "label",
-        "field",
-        copy.devices.descriptor,
-        input(notes[index].descriptorText, (text) => ((notes[index].descriptorText = text), render()), "value"),
-      ),
-      html("label", "field", copy.devices.text, input(notes[index].text, (text) => ((notes[index].text = text), render()), "value")),
-      html("div", "answer", links[index]),
+      html("h4", undefined, name),
+      html("label", "field", copy.comparison.title, title),
+      html("label", "field", "data.text", text),
+      html("div", "answer", links),
     );
+    return {
+      element,
+      renderLinks() {
+        const example = textExample(title.value, text.value);
+        links.replaceChildren(
+          ...definition(copy.comparison.schemaLink, linkLine(example.schemaObject)),
+          ...definition(copy.object.link, linkLine(example.dataObject)),
+        );
+        return example;
+      },
+    };
+  };
 
-  root.append(html("div", "lab-panels", panel(0), panel(1)), html("div", "anatomy-frame", relation));
+  const first = panel(copy.comparison.names[0], contract.text);
+  const second = panel(copy.comparison.names[1], "Pay within 60 days.");
+  const relation = html("p", "relation");
+
+  function render() {
+    const kind = relationOf(first.renderLinks(), second.renderLinks());
+    relation.className = `relation ${kind}`;
+    relation.textContent = copy.comparison.relations[kind];
+  }
+
+  root.append(html("div", "lab-panels", first.element, second.element), html("div", "anatomy-frame", relation));
+  render();
+}
+
+export function mountBundleLab(root: HTMLElement, copy: Copy): void {
+  const title = "Article";
+  const text = "Sunset over the bay.";
+  const image = blobOfText(sunset);
+  const { schemaObject, dataObject } = illustratedExample(title, text, image);
+  const choice = (name: string, blob: Blob) => {
+    const checkbox = html("input");
+    checkbox.type = "checkbox";
+    checkbox.checked = true;
+    checkbox.addEventListener("change", render);
+    const label = html("label", "choice", checkbox, `${name} (${copy.bytes(blob.length)})`);
+    return { name, blob, checkbox, label };
+  };
+  const illustration = choice(copy.bundle.illustration, image);
+  const attachments = [
+    choice(copy.bundle.schema(title), schemaObject),
+    choice(copy.quoted(blobName(schemaRoot)), schemaRoot),
+    illustration,
+  ];
+  const answer = html("div", "panel answer");
+  const bundle = html("details", "bundle");
+  const download = html("a");
+  download.download = "post.eof";
+  const preview = html("img", "illustration");
+  preview.alt = text;
+  preview.src = `data:image/svg+xml,${encodeURIComponent(sunset)}`;
+
+  function render() {
+    const included = attachments.filter(({ checkbox }) => checkbox.checked);
+    const complete = included.length === attachments.length;
+    const bytes = renderBundle(bundle, dataObject, included, copy);
+    preview.hidden = !illustration.checkbox.checked;
+    download.href = `data:application/octet-stream;base64,${btoa(String.fromCharCode(...bytes))}`;
+    download.textContent = `post.eof (${copy.bytes(bytes.length)})`;
+    answer.replaceChildren(
+      html("h4", undefined, download),
+      html("p", `verdict ${complete ? "fits" : "neither"}`, complete ? copy.bundle.complete : copy.bundle.partial),
+      html(
+        "dl",
+        undefined,
+        ...definition(copy.object.link, linkLine(dataObject)),
+        ...definition("data.text", text),
+        ...definition("data.image", linkLine(image)),
+      ),
+    );
+  }
+
+  const editor = html(
+    "div",
+    "panel",
+    html("h4", undefined, copy.bundle.root),
+    html("span", undefined, `${copy.bundle.article} (${copy.bytes(dataObject.length)})`),
+    html("h4", undefined, copy.bundle.attachments),
+    ...attachments.map(({ label }) => label),
+    preview,
+  );
+  root.append(html("div", "lab-panels", editor, answer), html("div", "anatomy-frame", bundle));
   render();
 }

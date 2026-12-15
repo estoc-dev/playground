@@ -30,41 +30,39 @@ export const chinese: Copy = {
       case "notHex":
         return `${quoted(problem.key)}不是十六進位的 bytes`;
       case "duplicateField":
-        return `field${quoted(problem.name)}出現了兩次`;
+        return `欄位${quoted(problem.name)}出現了兩次`;
     }
   },
   misfit(misfit) {
     switch (misfit.kind) {
       case "unknownKey":
-        return `key${quoted(misfit.key)}不是任何 field 的名字`;
+        return `schema 裏沒有${quoted(misfit.key)}這個欄位`;
       case "wrongType":
-        return `${quoted(misfit.key)}放的是 ${misfit.held}，它的 field 是 ${misfit.type}`;
+        return `${quoted(misfit.key)}需要 ${misfit.type}，目前填的是 ${misfit.held}`;
       case "missing":
-        return `缺了 field${quoted(misfit.name)}`;
+        return `缺少必填欄位${quoted(misfit.name)}`;
     }
   },
   quoted,
   bytes: (count) => `${count} bytes`,
   roles: { envelope: "object tag 和 array", descriptor: "descriptor", data: "data", link: "data 裏的 link" },
-  encodings: { deterministic: "core deterministic：key 排序", entryOrder: "key 照上面的次序" },
+  encodings: { deterministic: "按 key 的編碼排序", entryOrder: "照輸入次序寫入" },
   blob: {
-    heading: "一個 blob，以文字輸入",
+    heading: "輸入文字作為 blob",
     placeholder: "輸入任何文字",
-    size: "bytes 數",
+    size: "長度（bytes）",
     hexadecimal: "十六進位",
     none: "（無）",
     link: "link",
   },
-  devices: {
-    names: ["在一台裝置上寫的", "在另一台上寫的"],
-    descriptor: "descriptor",
-    text: "文字",
-    descriptorLink: "descriptor 那個 blob 的 link",
-    objectLink: "object 的 link",
+  comparison: {
+    names: ["第一版", "第二版"],
+    title: "schema 名稱",
+    schemaLink: "schema 的 link",
     relations: {
-      oneObject: "同一個 object。兩台裝置寫出同樣的 bytes，各自給它同樣的 link；同時持有兩份的裝置，只持有一個。",
-      oneDescriptor: "兩個 object，一個 descriptor。兩台裝置沒有問過對方，卻連到同一份描述。",
-      twoDescriptors: "兩個 object，兩個 descriptor。描述它們的 blob 不同，link 也就不同。",
+      oneObject: "兩邊用同一份 schema 寫下相同的 data，得到的是同一個 object。",
+      oneDescriptor: "兩個 object 共用一份 schema，各自的 data 不同。",
+      twoDescriptors: "欄位定義相同，schema 名稱不同。兩份 schema 各有自己的 link，兩個 object 的 link 也不同。",
     },
   },
   entries: {
@@ -73,38 +71,44 @@ export const chinese: Copy = {
     newKey: (count) => `key${count}`,
     placeholders: { string: "文字", integer: "42", boolean: "", bytes: "十六進位", link: "被連到的 blob 的文字" },
   },
-  fields: { name: "名字", optional: "optional", add: "加一個 field", newName: (count) => `field${count}` },
+  fields: { name: "欄位名稱", optional: "optional", add: "加一個欄位", newName: (count) => `field${count}` },
   object: {
     descriptor: "descriptor",
-    asText: "一個 blob，以文字輸入",
+    asText: "連到的 blob",
     data: "data",
     encoding: "編碼",
     heading: "這個 object",
     size: "大小",
-    link: "link",
-    linksTo: "連到",
+    link: "object 的 link",
+    linksTo: "連到的 blob",
     closure: "closure",
-    closureOf: (count) => `這個 object 和上面 ${count} 個 blob，其中沒有 object`,
-    noObject: (problem) => `不成 object：${problem}。`,
+    closureOf: (count) => `共 ${count + 1} 個 blob，包括這個 object 和上面列出的 ${count} 個 blob。`,
+    noObject: (problem) => `無法建立 object，${problem}。`,
   },
   bundle: {
-    summary: (bytes, attachments) => `bundle：${bytes} bytes，root 和 ${attachments} 個 attachment`,
-    root: "root，bytes 原樣不動",
-    attachment: (name) => `${quoted(name)}，寫成 byte string`,
+    article: "博文",
+    illustration: "插圖",
+    schema: (title) => `schema object ${quoted(title)}`,
+    attachments: "附件",
+    complete: "這個檔案帶齊了博文的 closure，可以離線傳閱。",
+    partial: "要讀到完整的博文，收件人還需要檔案裏省去的 blob。",
+    summary: (bytes, attachments) => `bundle（${bytes} bytes），root 和 ${attachments} 個附件`,
+    root: "root",
+    attachment: (name) => `${name}，寫成 byte string`,
   },
   schema: {
     heading: "schema",
-    title: "title",
-    verdict: "這是甚麼",
-    notDeterministic: "是 object，但兩種都不是：它不是 core deterministic encoding。它的 link 仍然是它的 link。",
-    misfitsOf: (title) => `是 object，但不是${quoted(title)}的 data object：`,
-    fitsOf: (title) => `是${quoted(title)}的 data object。`,
-    dataObject: "data object",
-    schemaObject: "它的 descriptor：schema object",
-    schemaRoot: "schema object 的 descriptor：schema root",
+    title: "名稱",
+    verdict: "資料符合 schema 嗎？",
+    misfitsOf: (title) => `這個 object 不符合${quoted(title)}的規定。`,
+    fitsOf: (title) => `這是符合${quoted(title)}的 data object。`,
+    dataObject: "object",
+    schemaObject: "它的 descriptor 連到 schema object",
+    schemaRoot: "schema object 的 descriptor 連到 schema root",
     rootBlob: "「Estoc Schema」，12 bytes",
     dataLinksTo: "data 還連到",
     schemaObjectHeading: "schema object",
-    dataObjectHeading: "data object",
+    dataObjectHeading: "object",
+    encoding: "查看兩個 object 的 CBOR 編碼",
   },
 };
